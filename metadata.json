@@ -1,0 +1,6 @@
+{
+  "name": "Club de la Energía · Baterías Ecuador",
+  "description": "Programa de fidelización, registro de garantías por QR, canjes y gestión comercial de Baterías Ecuador.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

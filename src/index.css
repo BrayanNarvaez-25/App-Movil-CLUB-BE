@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  /* Manual de Marca Baterías Ecuador */
+  --be-rojo: #EE3124;
+  --be-rojo-hover: #C9251A;
+  --be-amarillo: #FDB71A;
+  --be-negro: #000000;
+  --be-gris-7: #878A8F;
+  --be-gris-3: #C7C9C8;
+  --blanco: #FFFFFF;
+  --sup-1: #121214;
+  --sup-2: #1C1C20;
+  --linea-osc: #2A2A2F;
+  --fondo-claro: #F4F5F7;
+
+  /* Estados semánticos */
+  --estado-exito: #15803D;
+  --estado-advertencia: #B45309;
+  --estado-error: #B91C1C;
+  --estado-info: #1D4ED8;
+}
+
+@theme inline {
+  --font-sans: "Barlow", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+
+  --color-be-rojo: #EE3124;
+  --color-be-rojo-hover: #C9251A;
+  --color-be-amarillo: #FDB71A;
+  --color-be-negro: #000000;
+  --color-be-gris-7: #878A8F;
+  --color-be-gris-3: #C7C9C8;
+  --color-sup-1: #121214;
+  --color-sup-2: #1C1C20;
+  --color-linea-osc: #2A2A2F;
+  --color-fondo-claro: #F4F5F7;
+  --color-estado-exito: #15803D;
+  --color-estado-advertencia: #B45309;
+  --color-estado-error: #B91C1C;
+  --color-estado-info: #1D4ED8;
+}
+
+html,
+body {
+  font-family: "Barlow", system-ui, -apple-system, sans-serif;
+  background-color: var(--be-negro);
+  color: var(--blanco);
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.font-display {
+  font-family: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Patrón sutil de líneas inclinadas derivado del símbolo */
+.be-slant-pattern {
+  background-image: repeating-linear-gradient(
+    -14deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 3px,
+    transparent 3px,
+    transparent 18px
+  );
+}
+
+.be-slant-pattern-yellow {
+  background-image: repeating-linear-gradient(
+    -14deg,
+    rgba(0, 0, 0, 0.055) 0px,
+    rgba(0, 0, 0, 0.055) 4px,
+    transparent 4px,
+    transparent 18px
+  );
+}
+
+.be-slant-pattern-red {
+  background-image: repeating-linear-gradient(
+    -14deg,
+    rgba(238, 49, 36, 0.14) 0px,
+    rgba(238, 49, 36, 0.14) 3px,
+    transparent 3px,
+    transparent 16px
+  );
+}
+
+/* Ocultar barras de scroll en carruseles horizontales manteniendo desplazamiento táctil */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Enfoque accesible visible */
+:focus-visible {
+  outline: 2px solid var(--be-amarillo);
+  outline-offset: 2px;
+}
+
+/* Reducir movimiento si el usuario lo prefiere */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Scrollbar sutil en oscuro */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #2A2A2F;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #404248;
+}
