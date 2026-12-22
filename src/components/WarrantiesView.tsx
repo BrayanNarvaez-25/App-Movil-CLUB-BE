@@ -31,6 +31,8 @@ import {
   type ManualVehicleInput,
 } from '../utils/warrantyRules';
 import { ManualVehicleFields } from './ManualVehicleFields';
+import { MaintenanceModal } from './MaintenanceModal';
+import { RecognitionModal } from './RecognitionModal';
 
 const EMPTY_MANUAL: ManualVehicleInput = {
   brand: '',
@@ -285,6 +287,7 @@ export function WarrantiesView() {
         checkedIds,
       });
     }
+    setShowRecognition(false);
   };
 
   const handleRequestCommercial = () => {
@@ -761,144 +764,29 @@ export function WarrantiesView() {
           </div>
         </section>
 
-        {/* Formulario nuevo mantenimiento */}
-        {showMaintForm && (
-          <form
-            onSubmit={handleAddMaintenance}
-            className="rounded-[14px] border border-[#FDB71A]/50 bg-[#121214] p-5 space-y-4"
-          >
-            <h3 className="font-display text-[22px] font-bold text-white">
-              Registrar mantenimiento
-            </h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-[13px] text-[#C7C9C8]">Kilometraje actual</label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  required
-                  value={maintKm}
-                  onChange={(e) => setMaintKm(e.target.value)}
-                  placeholder={`Mínimo ${selectedWarranty.activationKm}`}
-                  className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums focus:border-[#FDB71A] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[13px] text-[#C7C9C8]">Voltaje medido</label>
-                <input
-                  type="text"
-                  value={maintVoltage}
-                  onChange={(e) => setMaintVoltage(e.target.value)}
-                  className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums focus:border-[#FDB71A] focus:outline-none"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-[13px] text-[#C7C9C8]">Observaciones</label>
-                <textarea
-                  rows={2}
-                  value={maintNotes}
-                  onChange={(e) => setMaintNotes(e.target.value)}
-                  placeholder="Estado de bornes, alternador, sujeción..."
-                  className="w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3 text-[16px] text-white placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
-                />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="min-h-[44px] rounded-[8px] bg-[#FDB71A] px-5 text-[15px] font-semibold text-black hover:bg-[#e5a616]"
-              >
-                Guardar mantenimiento
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowMaintForm(false)}
-                className="min-h-[44px] rounded-[8px] border border-[#2A2A2F] px-4 text-[14px] text-[#C7C9C8]"
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        )}
+        <MaintenanceModal
+          open={showMaintForm}
+          activationKm={selectedWarranty.activationKm}
+          maintKm={maintKm}
+          maintVoltage={maintVoltage}
+          maintNotes={maintNotes}
+          onChangeKm={setMaintKm}
+          onChangeVoltage={setMaintVoltage}
+          onChangeNotes={setMaintNotes}
+          onSubmit={handleAddMaintenance}
+          onClose={() => setShowMaintForm(false)}
+        />
 
-        {/* Reconocimiento de garantía (14 checks exactos del spec) */}
-        {showRecognition && (
-          <form
-            onSubmit={handleEvaluateRecognition}
-            className="rounded-[14px] border border-[#EE3124]/50 bg-[#121214] p-5 space-y-4"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h3 className="font-display text-[24px] font-bold text-white">
-                  Reconocimiento de garantía
-                </h3>
-                <p className="mt-0.5 text-[13px] text-[#878A8F]">
-                  Marca únicamente las condiciones físicas encontradas en la revisión.
-                </p>
-              </div>
-              <span className="text-[12px] font-semibold text-[#FDB71A] tabular-nums">
-                {selectedWarranty.maintenances.length} mantenimientos registrados
-              </span>
-            </div>
-
-            <div className="max-w-xs">
-              <label className="mb-1 block text-[13px] text-[#C7C9C8]">Kilometraje actual</label>
-              <input
-                type="number"
-                inputMode="numeric"
-                required
-                value={recKm}
-                onChange={(e) => setRecKm(e.target.value)}
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums focus:border-[#FDB71A] focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {WARRANTY_CHECK_ITEMS.map((item) => {
-                const checked = checkedIds.includes(item.id);
-                return (
-                  <label
-                    key={item.id}
-                    className={`flex cursor-pointer items-start gap-3 rounded-[8px] border p-3 transition-colors ${
-                      checked
-                        ? item.disqualifies
-                          ? 'border-[#B91C1C] bg-[#B91C1C]/15'
-                          : 'border-[#FDB71A] bg-[#FDB71A]/10'
-                        : 'border-[#2A2A2F] bg-[#1C1C20] hover:border-[#878A8F]'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleCheck(item.id)}
-                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-white">{item.label}</p>
-                      <p className="text-[12px] text-[#878A8F]">{item.hint}</p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                className="min-h-[48px] rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white hover:bg-[#C9251A]"
-              >
-                Evaluar garantía
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowRecognition(false)}
-                className="min-h-[48px] rounded-[8px] border border-[#2A2A2F] px-5 text-[15px] text-[#C7C9C8]"
-              >
-                Cerrar evaluación
-              </button>
-            </div>
-          </form>
-        )}
+        <RecognitionModal
+          open={showRecognition}
+          maintenancesCount={selectedWarranty.maintenances.length}
+          recKm={recKm}
+          checkedIds={checkedIds}
+          onChangeKm={setRecKm}
+          onToggleCheck={toggleCheck}
+          onSubmit={handleEvaluateRecognition}
+          onClose={() => setShowRecognition(false)}
+        />
 
         {/* Resultado del reconocimiento */}
         {selectedWarranty.recognition && (
