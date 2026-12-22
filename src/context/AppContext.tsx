@@ -11,6 +11,11 @@ import {
 } from '../data/seedData';
 import { ROLE_META, canAccessRoute } from '../data/permissions';
 import { catalogService } from '../data/catalogService';
+import {
+  hasUnknownModuleInUrl,
+  parseRouteFromUrl,
+  resolveAccessibleRoute,
+} from '../utils/routeGuard';
 import type {
   AccessStep,
   Accelerator,
@@ -215,7 +220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(() => loadPersistedState());
   const [route, setRoute] = useState<AppRoute>(() => {
     const initial = loadPersistedState();
-    return ROLE_META[initial.user.role].defaultRoute;
+    const requested = parseRouteFromUrl(window.location.pathname, window.location.hash);
+    return resolveAccessibleRoute(initial.user.role, requested).route;
   });
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -249,25 +255,79 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const syncRouteFromUrl = useCallback(
+    (role: UserRole, authenticated: boolean) => {
+      const requested = parseRouteFromUrl(window.location.pathname, window.location.hash);
+      const unknown = hasUnknownModuleInUrl(window.location.pathname, window.location.hash);
+
+      if (!authenticated) {
+        if (requested || unknown) {
+          window.history.replaceState(null, '', '/');
+        }
+        return;
+      }
+
+      const { route: safeRoute, redirected } = resolveAccessibleRoute(role, requested);
+      if (redirected || unknown) {
+        setRoute(safeRoute);
+        window.history.replaceState(null, '', `/#/${safeRoute}`);
+        notify('Este módulo no está habilitado para tu perfil actual.', 'warning');
+        return;
+      }
+
+      if (requested) {
+        setRoute(requested);
+        if (window.location.pathname !== '/' || window.location.hash !== `#/${requested}`) {
+          window.history.replaceState(null, '', `/#/${requested}`);
+        }
+      }
+    },
+    [notify]
+  );
+
   const navigate = useCallback(
     (target: AppRoute) => {
       if (!canAccessRoute(state.user.role, target)) {
+        const fallback = ROLE_META[state.user.role].defaultRoute;
+        setRoute(fallback);
+        window.history.replaceState(null, '', `/#/${fallback}`);
         notify('Este módulo no está habilitado para tu perfil actual.', 'warning');
         return;
       }
       setRoute(target);
+      if (window.location.hash !== `#/${target}`) {
+        window.history.pushState(null, '', `/#/${target}`);
+      }
       setMobileMenuOpen(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [state.user.role, notify]
   );
 
-  // Asegurar que la ruta actual corresponda al perfil si cambia
+  useEffect(() => {
+    syncRouteFromUrl(state.user.role, state.isAuthenticated);
+  }, [state.isAuthenticated, state.user.role, syncRouteFromUrl]);
+
+  useEffect(() => {
+    const handleLocationChange = () => {
+      syncRouteFromUrl(state.user.role, state.isAuthenticated);
+    };
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleLocationChange);
+    };
+  }, [state.isAuthenticated, state.user.role, syncRouteFromUrl]);
+
   useEffect(() => {
     if (state.isAuthenticated && !canAccessRoute(state.user.role, route)) {
-      setRoute(ROLE_META[state.user.role].defaultRoute);
+      const fallback = ROLE_META[state.user.role].defaultRoute;
+      setRoute(fallback);
+      window.history.replaceState(null, '', `/#/${fallback}`);
+      notify('Este módulo no está habilitado para tu perfil actual.', 'warning');
     }
-  }, [state.isAuthenticated, state.user.role, route]);
+  }, [state.isAuthenticated, state.user.role, route, notify]);
 
   const pointsSummary = useMemo<PointsSummary>(() => {
     let accumulated = 0;
@@ -339,7 +399,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           accessStep: skipFirstTimeFlow ? 'login' : 'primer-ingreso',
         };
       });
-      setRoute(ROLE_META[role].defaultRoute);
+      const targetRoute = ROLE_META[role].defaultRoute;
+      setRoute(targetRoute);
+      if (skipFirstTimeFlow) {
+        window.history.replaceState(null, '', `/#/${targetRoute}`);
+      }
       setWarrantySubView('list');
       setCatalogSubView('home');
       if (skipFirstTimeFlow) {
@@ -376,9 +440,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           },
         };
       });
+      const targetRoute = ROLE_META[state.user.role].defaultRoute;
+      setRoute(targetRoute);
+      window.history.replaceState(null, '', `/#/${targetRoute}`);
       notify('Datos confirmados. Bienvenido al Club de la Energía.', 'success');
     },
-    [notify, maybeOfferTour]
+    [state.user.role, notify, maybeOfferTour]
   );
 
   const updateProfile = useCallback(
