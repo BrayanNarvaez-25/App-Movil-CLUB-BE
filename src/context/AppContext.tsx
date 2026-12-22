@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BATTERY_SPECS,
   INITIAL_ACCELERATORS,
@@ -16,6 +16,11 @@ import {
   parseRouteFromUrl,
   resolveAccessibleRoute,
 } from '../utils/routeGuard';
+import {
+  calculateWarrantyPoints,
+  findActivatedSerial,
+  getDuplicateSerialError,
+} from '../utils/warrantyRules';
 import type {
   AccessStep,
   Accelerator,
@@ -180,8 +185,9 @@ interface AppContextValue {
     vehicleYear: number;
     clientName: string;
     clientPhone: string;
+    clientEmail: string;
     km: number;
-  }) => WarrantyRecord;
+  }) => { ok: true; record: WarrantyRecord } | { ok: false; error: string };
   addMaintenance: (warrantyId: string, payload: { km: number; voltage: string; notes: string }) => void;
   saveRecognition: (warrantyId: string, result: WarrantyRecognitionResult) => void;
 
@@ -233,6 +239,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [showTourInvite, setShowTourInvite] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
+  const inFlightSerialsRef = useRef<Set<string>>(new Set());
 
   // Persistencia segura en localStorage
   useEffect(() => {
@@ -590,19 +597,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       vehicleYear: number;
       clientName: string;
       clientPhone: string;
+      clientEmail: string;
       km: number;
-    }): WarrantyRecord => {
+    }): { ok: true; record: WarrantyRecord } | { ok: false; error: string } => {
+      const serialKey = payload.serial.trim().toUpperCase();
+      const existing = findActivatedSerial(state.warranties, serialKey);
+      if (existing) {
+        const error = getDuplicateSerialError(existing);
+        notify(error, 'error');
+        return { ok: false, error };
+      }
+
+      if (inFlightSerialsRef.current.has(serialKey)) {
+        return { ok: false, error: 'Activación en proceso para esta serie.' };
+      }
+      inFlightSerialsRef.current.add(serialKey);
+      window.setTimeout(() => {
+        inFlightSerialsRef.current.delete(serialKey);
+      }, 400);
+
       const spec = BATTERY_SPECS.find((s) => s.type === payload.batteryType) ?? BATTERY_SPECS[0];
-      const activeAccelerator = INITIAL_ACCELERATORS.find(
-        (acc) => acc.active && acc.batteryType === payload.batteryType
+      const { points: pointsAwarded, multiplier, earnsPoints } = calculateWarrantyPoints(
+        state.user.role,
+        payload.batteryType,
+        INITIAL_ACCELERATORS
       );
-      const multiplier = activeAccelerator ? activeAccelerator.multiplier : 1;
-      const pointsAwarded = Math.round(spec.basePoints * multiplier);
       const today = '2026-12-21';
 
       const newWarranty: WarrantyRecord = {
         id: `gar-${Date.now()}`,
-        serial: payload.serial,
+        serial: serialKey,
         batteryType: payload.batteryType,
         batteryModel: payload.batteryModel,
         plate: payload.plate.toUpperCase(),
@@ -610,6 +634,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         vehicleYear: payload.vehicleYear,
         clientName: payload.clientName,
         clientPhone: payload.clientPhone,
+        clientEmail: payload.clientEmail.trim(),
+        status: 'Registrada',
         activationDate: today,
         activationKm: payload.km,
         warrantyMonths: spec.warrantyMonths,
@@ -621,38 +647,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         maintenances: [],
       };
 
-      const movement: PointMovement = {
-        id: `mov-${Date.now()}`,
-        date: today,
-        type: multiplier > 1 ? 'bonus' : 'earn',
-        description:
-          multiplier > 1
-            ? `Activación QR ${payload.batteryType} (acelerador ${multiplier}x)`
-            : `Activación QR ${payload.batteryType}`,
-        reference: payload.serial,
-        points: pointsAwarded,
-      };
+      const movement: PointMovement | null =
+        earnsPoints && pointsAwarded > 0
+          ? {
+              id: `mov-${Date.now()}`,
+              date: today,
+              type: multiplier > 1 ? 'bonus' : 'earn',
+              description:
+                multiplier > 1
+                  ? `Activación QR ${payload.batteryType} (acelerador ${multiplier}x)`
+                  : `Activación QR ${payload.batteryType}`,
+              reference: serialKey,
+              points: pointsAwarded,
+            }
+          : null;
 
-      setState((prev) => ({
-        ...prev,
-        warranties: [newWarranty, ...prev.warranties],
-        movements: [movement, ...prev.movements],
-        business: {
-          ...prev.business,
-          annualRegisteredUnits: prev.business.annualRegisteredUnits + 1,
-          monthlyRegisteredUnits: prev.business.monthlyRegisteredUnits + 1,
-          branches: prev.business.branches.map((b, i) =>
-            i === 0
-              ? { ...b, registeredUnits: b.registeredUnits + 1, monthlyRegistered: b.monthlyRegistered + 1 }
-              : b
-          ),
-        },
-      }));
+      setState((prev) => {
+        if (findActivatedSerial(prev.warranties, serialKey)) {
+          return prev;
+        }
+        return {
+          ...prev,
+          warranties: [newWarranty, ...prev.warranties],
+          movements: movement ? [movement, ...prev.movements] : prev.movements,
+          business: {
+            ...prev.business,
+            annualRegisteredUnits: prev.business.annualRegisteredUnits + 1,
+            monthlyRegisteredUnits: prev.business.monthlyRegisteredUnits + 1,
+            branches: prev.business.branches.map((b, i) =>
+              i === 0
+                ? { ...b, registeredUnits: b.registeredUnits + 1, monthlyRegistered: b.monthlyRegistered + 1 }
+                : b
+            ),
+          },
+        };
+      });
 
-      notify(`Garantía activada: +${pointsAwarded} puntos.`, 'success');
-      return newWarranty;
+      notify(
+        earnsPoints ? `Garantía activada: +${pointsAwarded} puntos.` : 'Garantía registrada.',
+        'success'
+      );
+      return { ok: true, record: newWarranty };
     },
-    [state.user.fullName, state.user.store, notify]
+    [state.warranties, state.user.role, state.user.fullName, state.user.store, notify]
   );
 
   const addMaintenance = useCallback(

@@ -115,6 +115,8 @@ export interface WarrantyRecord {
   vehicleYear: number;
   clientName: string;
   clientPhone: string;
+  clientEmail?: string;
+  status?: 'Registrada';
   activationDate: string;
   activationKm: number;
   warrantyMonths: number;
