@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0 | Reconocimiento y línea base | `chore/fase-00-reconocimiento` | `v0.1.0` | Completada |
 | 1 | Acceso | `fix/fase-01-acceso` | `v0.2.0` | Completada |
-| 2 | Registro de garantía y puntos | `fix/fase-02-garantias` | `v0.3.0` | Pendiente |
+| 2 | Registro de garantía y puntos | `fix/fase-02-garantias` | `v0.3.0` | Completada |
 | 3 | Navegación y módulos por perfil | `fix/fase-03-navegacion` | `v0.4.0` | Pendiente |
 | 4 | Verificación de lo pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Pendiente |
 | 5 | Cierre y regresión | `chore/fase-05-cierre` | `v0.6.0` | Pendiente |
@@ -25,3 +25,12 @@
 - [x] A3: Login y recuperación aceptan cédula de 10 dígitos o RUC de 13 con error genérico.
 - [x] A4: Guarda de módulos por URL (`hash` y `pathname`) con redirección y aviso por perfil.
 - [x] Pruebas unitarias en `accessValidation.test.ts` y `routeGuard.test.ts` en verde.
+
+### Fase 2 · Registro de garantía y puntos
+- [x] G1: Rechazo de serie ya activada con `"Esta batería ya fue activada el dd/mm/aaaa"` y estado único `"Registrada"`.
+- [x] G2: Distribuidor y Mayorista registran garantía sin sumar puntos ni generar movimientos.
+- [x] G3: Formulario manual de vehículo y cliente final cuando la placa no existe en el directorio.
+- [x] G4: Correo electrónico obligatorio del cliente final con validación de formato.
+- [x] G5: Validación de kilometraje entero positivo y mayor o igual al último registro del vehículo.
+- [x] G6: Protección contra doble envío con botón deshabilitado y clave de idempotencia por serie.
+- [x] Pruebas unitarias de G1–G5 en `warrantyRules.test.ts` en verde.
