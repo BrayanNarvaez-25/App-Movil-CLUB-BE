@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-22
+
+### Agregado
+- Formulario manual de vehículo (marca, modelo, año) y cliente final (nombre y celular) cuando la placa no existe en el directorio (G3).
+- Campo obligatorio de correo electrónico del cliente final en la activación de garantías (G4).
+- Protección contra doble envío mediante bloqueo del botón Guardar e idempotencia por serie (G6).
+- Pruebas unitarias para reglas de garantías y puntos en `src/utils/warrantyRules.test.ts`.
+
+### Corregido
+- Rechazo de series ya activadas con mensaje `"Esta batería ya fue activada el dd/mm/aaaa"` y estado único `"Registrada"` (G1).
+- Distribuidor y Mayorista registran garantías sin acreditar puntos ni alterar historial de puntos (G2).
+- Validación de kilometraje entero positivo y nunca menor al último registro del vehículo (G5).
+
 ## [0.2.0] - 2026-12-22
 
 ### Cambiado

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isPersonalPointsRole } from '../data/permissions';
 import {
   BATTERY_SPECS,
   QR_BATTERY_SAMPLES,
@@ -19,9 +20,29 @@ import {
   WARRANTY_CHECK_ITEMS,
 } from '../data/seedData';
 import type { QrBatterySample, VehicleLookup, WarrantyRecord } from '../types';
+import {
+  calculateWarrantyPoints,
+  findActivatedSerial,
+  getDuplicateSerialError,
+  getLastKnownKmForPlate,
+  isValidClientEmail,
+  validateActivationKm,
+  validateManualVehicle,
+  type ManualVehicleInput,
+} from '../utils/warrantyRules';
+import { ManualVehicleFields } from './ManualVehicleFields';
+
+const EMPTY_MANUAL: ManualVehicleInput = {
+  brand: '',
+  model: '',
+  year: '',
+  clientName: '',
+  clientPhone: '',
+};
 
 export function WarrantiesView() {
   const {
+    user,
     warranties,
     warrantySubView,
     setWarrantySubView,
@@ -32,13 +53,21 @@ export function WarrantiesView() {
     notify,
   } = useApp();
 
+  const earnsPoints = isPersonalPointsRole(user.role);
+
   const [sampleIdx, setSampleIdx] = useState(0);
   const [scanned, setScanned] = useState<QrBatterySample>(QR_BATTERY_SAMPLES[0]);
+  const [scannerError, setScannerError] = useState('');
   const [plateQuery, setPlateQuery] = useState('');
   const [vehicleFound, setVehicleFound] = useState<VehicleLookup | null>(null);
+  const [manualMode, setManualMode] = useState(false);
+  const [manualVehicle, setManualVehicle] = useState<ManualVehicleInput>(EMPTY_MANUAL);
+  const [clientEmail, setClientEmail] = useState('');
   const [plateError, setPlateError] = useState('');
   const [activationKm, setActivationKm] = useState('');
   const [activatedRecord, setActivatedRecord] = useState<WarrantyRecord | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   // Detalle, mantenimiento y reconocimiento
   const [selectedId, setSelectedId] = useState<string>(warranties[0]?.id ?? '');
@@ -57,8 +86,6 @@ export function WarrantiesView() {
   const [recKm, setRecKm] = useState('');
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
-  const activeAcc = accelerators.find((a) => a.active);
-
   const filteredWarranties = useMemo(() => {
     const q = listSearch.trim().toLowerCase();
     if (!q) return warranties;
@@ -73,10 +100,21 @@ export function WarrantiesView() {
 
   const handleSimulateScan = () => {
     const next = QR_BATTERY_SAMPLES[sampleIdx % QR_BATTERY_SAMPLES.length];
-    setScanned(next);
     setSampleIdx((i) => i + 1);
+    const existing = findActivatedSerial(warranties, next.serial);
+    if (existing) {
+      const msg = getDuplicateSerialError(existing);
+      setScannerError(msg);
+      notify(msg, 'error');
+      return;
+    }
+    setScannerError('');
+    setScanned(next);
     setPlateQuery('');
     setVehicleFound(null);
+    setManualMode(false);
+    setManualVehicle(EMPTY_MANUAL);
+    setClientEmail('');
     setPlateError('');
     setActivationKm('');
     setActivatedRecord(null);
@@ -89,43 +127,90 @@ export function WarrantiesView() {
     if (!clean) {
       setPlateError('Ingresa una placa (ej: PBA-4821).');
       setVehicleFound(null);
+      setManualMode(false);
       return;
     }
     const found = VEHICLE_DIRECTORY.find((v) => v.plate.toUpperCase() === clean);
     if (!found) {
-      setPlateError('Placa no encontrada en la base demo. Prueba: PBA-4821, GTR-9034 o ABK-1572.');
+      setPlateError('');
       setVehicleFound(null);
+      setManualMode(true);
+      setActivationKm('');
       return;
     }
     setPlateError('');
+    setManualMode(false);
     setVehicleFound(found);
-    setActivationKm(String(found.lastKm + 150));
+    const lastKm = getLastKnownKmForPlate(found.plate, warranties, found.lastKm);
+    setActivationKm(String(lastKm + 150));
   };
 
   const handleActivateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!vehicleFound) {
-      setPlateError('Debes buscar y encontrar una placa válida antes de guardar.');
+    if (submittingRef.current || isSubmitting) return;
+
+    const cleanPlate = plateQuery.trim().toUpperCase();
+    if (!cleanPlate) {
+      setPlateError('Ingresa una placa válida antes de guardar.');
       return;
     }
-    const kmNum = Number(activationKm);
-    if (!kmNum || kmNum <= 0) {
-      setPlateError('Ingresa un kilometraje válido mayor a cero.');
+
+    if (!vehicleFound && !manualMode) {
+      setPlateError('Busca la placa del vehículo para continuar.');
       return;
     }
-    const rec = activateWarranty({
+
+    if (manualMode) {
+      const manualErr = validateManualVehicle(manualVehicle);
+      if (manualErr) {
+        setPlateError(manualErr);
+        return;
+      }
+    }
+
+    if (!isValidClientEmail(clientEmail)) {
+      setPlateError('Ingresa un correo electrónico válido del cliente final.');
+      return;
+    }
+
+    const lastKm = getLastKnownKmForPlate(cleanPlate, warranties, vehicleFound?.lastKm ?? 0);
+    const kmErr = validateActivationKm(activationKm, lastKm);
+    if (kmErr) {
+      setPlateError(kmErr);
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setPlateError('');
+
+    const result = activateWarranty({
       serial: scanned.serial,
       batteryType: scanned.batteryType,
       batteryModel: scanned.batteryModel,
-      plate: vehicleFound.plate,
-      vehicle: vehicleFound.vehicle,
-      vehicleYear: vehicleFound.vehicleYear,
-      clientName: vehicleFound.clientName,
-      clientPhone: vehicleFound.clientPhone,
-      km: kmNum,
+      plate: vehicleFound ? vehicleFound.plate : cleanPlate,
+      vehicle: vehicleFound
+        ? vehicleFound.vehicle
+        : `${manualVehicle.brand.trim()} ${manualVehicle.model.trim()}`,
+      vehicleYear: vehicleFound ? vehicleFound.vehicleYear : Number(manualVehicle.year),
+      clientName: vehicleFound ? vehicleFound.clientName : manualVehicle.clientName.trim(),
+      clientPhone: vehicleFound ? vehicleFound.clientPhone : manualVehicle.clientPhone.trim(),
+      clientEmail: clientEmail.trim(),
+      km: Number(activationKm),
     });
-    setActivatedRecord(rec);
-    setSelectedId(rec.id);
+
+    window.setTimeout(() => {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }, 400);
+
+    if (!result.ok) {
+      setPlateError(result.error);
+      return;
+    }
+
+    setActivatedRecord(result.record);
+    setSelectedId(result.record.id);
   };
 
   const handleAddMaintenance = (e: React.FormEvent) => {
@@ -258,6 +343,12 @@ export function WarrantiesView() {
             </p>
           </div>
 
+          {scannerError && (
+            <p className="mt-4 rounded-[8px] bg-[#B91C1C]/20 px-3 py-2 text-[13px] font-medium text-[#FCA5A5]">
+              {scannerError}
+            </p>
+          )}
+
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
@@ -287,10 +378,12 @@ export function WarrantiesView() {
   // --- Vista 2: Activación de garantía ---
   if (warrantySubView === 'activation') {
     const spec = BATTERY_SPECS.find((s) => s.type === scanned.batteryType) ?? BATTERY_SPECS[0];
-    const boosted = activeAcc?.batteryType === scanned.batteryType;
-    const expectedPoints = spec.basePoints * (boosted ? activeAcc?.multiplier ?? 1 : 1);
+    const pointsPreview = calculateWarrantyPoints(user.role, scanned.batteryType, accelerators);
+    const boosted = pointsPreview.earnsPoints && pointsPreview.multiplier > 1;
+    const expectedPoints = pointsPreview.points;
 
     if (activatedRecord) {
+      const showPoints = earnsPoints && activatedRecord.pointsAwarded > 0;
       return (
         <div
           data-tour="activation-view"
@@ -300,18 +393,24 @@ export function WarrantiesView() {
             <CheckCircle2 className="h-9 w-9" strokeWidth={1.75} />
           </div>
           <h2 className="font-display mt-4 text-[32px] font-extrabold text-white">
-            Garantía activada
+            {showPoints ? 'Garantía activada' : 'Garantía registrada'}
           </h2>
-          <p className="font-display mt-2 text-[44px] font-extrabold leading-none text-[#FDB71A] tabular-nums">
-            +{activatedRecord.pointsAwarded} puntos
-          </p>
-          {activatedRecord.multiplierApplied > 1 && (
+          {showPoints && (
+            <p className="font-display mt-2 text-[44px] font-extrabold leading-none text-[#FDB71A] tabular-nums">
+              +{activatedRecord.pointsAwarded} puntos
+            </p>
+          )}
+          {showPoints && activatedRecord.multiplierApplied > 1 && (
             <p className="mt-2 text-[13px] font-semibold text-[#FDB71A]">
               Incluye acelerador mensual {activatedRecord.multiplierApplied}x por batería {activatedRecord.batteryType}
             </p>
           )}
 
           <div className="mt-5 space-y-2 rounded-[10px] border border-[#2A2A2F] bg-[#1C1C20] p-4 text-left text-[13px]">
+            <p className="flex justify-between gap-2">
+              <span className="text-[#878A8F]">Estado</span>
+              <span className="font-semibold text-[#4ADE80]">Registrada</span>
+            </p>
             <p className="flex justify-between gap-2">
               <span className="text-[#878A8F]">Serie</span>
               <span className="font-semibold text-white tabular-nums">{activatedRecord.serial}</span>
@@ -328,6 +427,12 @@ export function WarrantiesView() {
               <span className="text-[#878A8F]">Cliente</span>
               <span className="font-medium text-white">{activatedRecord.clientName}</span>
             </p>
+            {activatedRecord.clientEmail && (
+              <p className="flex justify-between gap-2">
+                <span className="text-[#878A8F]">Correo cliente</span>
+                <span className="font-medium text-white">{activatedRecord.clientEmail}</span>
+              </p>
+            )}
             <p className="flex justify-between gap-2">
               <span className="text-[#878A8F]">Kilometraje</span>
               <span className="font-medium text-white tabular-nums">
@@ -396,13 +501,15 @@ export function WarrantiesView() {
                 Serie: {scanned.serial} · {scanned.lot} · Garantía {spec.warrantyMonths} meses / {spec.warrantyKm.toLocaleString('es-EC')} km
               </p>
             </div>
-            <div className="rounded-[10px] bg-[#FDB71A] px-4 py-2 text-right text-black">
-              <p className="text-[11px] font-bold">Puntos a sumar</p>
-              <p className="font-display text-[26px] font-extrabold leading-none tabular-nums">
-                +{expectedPoints}
-              </p>
-              {boosted && <p className="text-[11px] font-bold">Acelerador 2x</p>}
-            </div>
+            {pointsPreview.earnsPoints && (
+              <div className="rounded-[10px] bg-[#FDB71A] px-4 py-2 text-right text-black">
+                <p className="text-[11px] font-bold">Puntos a sumar</p>
+                <p className="font-display text-[26px] font-extrabold leading-none tabular-nums">
+                  +{expectedPoints}
+                </p>
+                {boosted && <p className="text-[11px] font-bold">Acelerador 2x</p>}
+              </div>
+            )}
           </div>
         </section>
 
@@ -439,7 +546,9 @@ export function WarrantiesView() {
                   onClick={() => {
                     setPlateQuery(v.plate);
                     setVehicleFound(v);
-                    setActivationKm(String(v.lastKm + 150));
+                    setManualMode(false);
+                    const lastKm = getLastKnownKmForPlate(v.plate, warranties, v.lastKm);
+                    setActivationKm(String(lastKm + 150));
                     setPlateError('');
                   }}
                   className="font-semibold text-[#C7C9C8] underline hover:text-[#FDB71A]"
@@ -481,6 +590,25 @@ export function WarrantiesView() {
             </div>
           )}
 
+          {manualMode && (
+            <ManualVehicleFields value={manualVehicle} onChange={setManualVehicle} />
+          )}
+
+          <div>
+            <label htmlFor="act-email" className="mb-1.5 block text-[13px] font-medium text-[#C7C9C8]">
+              Correo electrónico del cliente final (obligatorio)
+            </label>
+            <input
+              id="act-email"
+              type="email"
+              value={clientEmail}
+              onChange={(e) => setClientEmail(e.target.value)}
+              placeholder="cliente@ejemplo.ec"
+              required
+              className="min-h-[48px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
+            />
+          </div>
+
           <div>
             <label htmlFor="act-km" className="mb-1.5 block text-[13px] font-medium text-[#C7C9C8]">
               Kilometraje actual
@@ -490,6 +618,7 @@ export function WarrantiesView() {
               type="number"
               inputMode="numeric"
               min={1}
+              step={1}
               value={activationKm}
               onChange={(e) => setActivationKm(e.target.value)}
               placeholder="Ej: 42450"
@@ -499,10 +628,14 @@ export function WarrantiesView() {
 
           <button
             type="submit"
-            disabled={!vehicleFound || !activationKm}
+            disabled={isSubmitting || (!vehicleFound && !manualMode) || !activationKm || !clientEmail}
             className="flex min-h-[48px] w-full items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Guardar activación (+{expectedPoints} puntos)
+            {isSubmitting
+              ? 'Guardando...'
+              : pointsPreview.earnsPoints
+                ? `Guardar activación (+${expectedPoints} puntos)`
+                : 'Guardar activación'}
           </button>
         </section>
       </form>
@@ -612,9 +745,11 @@ export function WarrantiesView() {
               </p>
             </div>
             <div>
-              <p className="text-[#878A8F]">Puntos otorgados</p>
+              <p className="text-[#878A8F]">Estado / Puntos</p>
               <p className="mt-0.5 font-semibold text-[#FDB71A] tabular-nums">
-                +{selectedWarranty.pointsAwarded} pts
+                {selectedWarranty.pointsAwarded > 0
+                  ? `Registrada · +${selectedWarranty.pointsAwarded} pts`
+                  : 'Registrada'}
               </p>
             </div>
             <div>
@@ -925,7 +1060,7 @@ export function WarrantiesView() {
                   </h3>
                 </div>
                 <span className="font-display text-[20px] font-extrabold text-[#FDB71A] tabular-nums">
-                  +{w.pointsAwarded} pts
+                  {w.pointsAwarded > 0 ? `+${w.pointsAwarded} pts` : 'Registrada'}
                 </span>
               </div>
 
