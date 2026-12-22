@@ -13,21 +13,24 @@ export type AccessStep =
 
 export type AppRoute =
   | 'inicio'
-  | 'garantias'
+  | 'activar'
+  | 'mantenimiento'
   | 'catalogo'
+  | 'canjes'
   | 'puntos'
-  | 'capacitaciones'
   | 'aceleradores'
-  | 'negocio-resumen'
-  | 'negocio-tablero'
-  | 'negocio-garantias'
-  | 'negocio-club'
-  | 'negocio-beneficios'
-  | 'negocio-equipo'
-  | 'negocio-clientes'
-  | 'negocio-viajes'
-  | 'negocio-comunicaciones'
-  | 'perfil';
+  | 'capacitaciones'
+  | 'resumen'
+  | 'equipo'
+  | 'tablero'
+  | 'garantias'
+  | 'club'
+  | 'beneficios'
+  | 'viajes'
+  | 'clientes'
+  | 'comunicaciones'
+  | 'perfil'
+  | 'terminos';
 
 export type BatteryType = 'FE' | 'HP' | 'HD' | 'SHD' | 'MP' | 'MHD' | 'EFB' | 'AGM';
 
