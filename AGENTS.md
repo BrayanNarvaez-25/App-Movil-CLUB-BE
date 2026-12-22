@@ -10,3 +10,9 @@ Este es un proyecto EXISTENTE. Lee `docs/CAMBIOS.md` antes de actuar.
 - Git: sigue la sección 2 de `docs/CAMBIOS.md` (Conventional Commits, una rama por fase, merge `--no-ff` y tag). Nunca uses `--force` ni `--no-verify`.
 - Si algo no está claro, elige el supuesto más simple y regístralo en `docs/SUPUESTOS.md`.
 - Respeta `CLEANCODE.md`: archivos nuevos o extraídos <= 100 líneas (máximo absoluto 150), sin comentarios redundantes, sin `console.log` de depuración y sin commits directos a `main`.
+
+## Reglas para Beneficios (Spec 3)
+- Lee `docs/CAMBIOS-BENEFICIOS.md` antes de modificar Beneficios.
+- Reemplaza solo la pantalla y la lógica de Beneficios; no reescribas lo que ya funciona.
+- Usa los tipos y nombres de campo de la sección 4 tal cual (`PlanBeneficios`, `MontoPorNivel`, `Local`, `Periodo`, `Campana`, `Ejecucion`).
+- Solo frontend con datos simulados; sin emojis; iconos `lucide-react`.
