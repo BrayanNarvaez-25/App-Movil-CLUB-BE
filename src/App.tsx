@@ -13,7 +13,6 @@ import {
   TrainingsView,
 } from './components/PointsExtrasView';
 import {
-  BusinessBenefitsView,
   BusinessClubView,
   BusinessCommunicationsView,
   BusinessDashboardView,
@@ -22,6 +21,7 @@ import {
   BusinessTripsView,
   BusinessWarrantiesReadOnlyView,
 } from './components/BusinessView';
+import { BenefitsPortalView } from './components/benefits/BenefitsPortalView';
 import { DistributorClientsView } from './components/DistributorClientsView';
 import { AccountView } from './components/AccountView';
 import { DemoTour } from './components/DemoTour';
@@ -64,7 +64,7 @@ function AppShell() {
       case 'club':
         return <BusinessClubView />;
       case 'beneficios':
-        return <BusinessBenefitsView />;
+        return <BenefitsPortalView />;
       case 'equipo':
         return <BusinessTeamView />;
       case 'clientes':
