@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Download, Search, Users } from 'lucide-react';
+import { AlertTriangle, Download, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   INITIAL_SUBDISTRIBUTORS,
   buildSubdistributorsCsv,
+  getSubdistributorSummary,
   type SubdistributorRecord,
 } from '../data/subdistributorsData';
+import { downloadTextFile } from '../utils/exportUtils';
+import { SubdistributorDetailCard } from './SubdistributorDetailCard';
 
 export function DistributorClientsView() {
   const { notify } = useApp();
@@ -27,20 +30,13 @@ export function DistributorClientsView() {
     });
   }, [ranked, query, onlyInactiveAlert]);
 
-  const enabledCount = INITIAL_SUBDISTRIBUTORS.filter((s) => s.enabled).length;
-  const activeCount = INITIAL_SUBDISTRIBUTORS.filter((s) => s.active).length;
-  const monthTotal = INITIAL_SUBDISTRIBUTORS.reduce((acc, s) => acc + s.warrantiesMonth, 0);
-  const alertCount = INITIAL_SUBDISTRIBUTORS.filter((s) => s.daysSinceLastRecord > 30).length;
+  const { enabledCount, activeCount, monthTotal, alertCount } = useMemo(
+    () => getSubdistributorSummary(INITIAL_SUBDISTRIBUTORS),
+    []
+  );
 
   const handleDownloadCsv = () => {
-    const csv = buildSubdistributorsCsv(filtered);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'subdistribuidores-club-energia.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(buildSubdistributorsCsv(filtered), 'subdistribuidores-club-energia.csv', 'text/csv;charset=utf-8;');
     notify('Archivo CSV de subdistribuidores descargado.', 'success');
   };
 
@@ -66,22 +62,19 @@ export function DistributorClientsView() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-4">
-          <p className="text-[12px] text-[#878A8F]">Habilitados</p>
-          <p className="font-display mt-1 text-[32px] font-extrabold text-white tabular-nums">{enabledCount}</p>
-        </div>
-        <div className="rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-4">
-          <p className="text-[12px] text-[#878A8F]">Activos</p>
-          <p className="font-display mt-1 text-[32px] font-extrabold text-[#4ADE80] tabular-nums">{activeCount}</p>
-        </div>
-        <div className="rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-4">
-          <p className="text-[12px] text-[#878A8F]">Garantías del mes</p>
-          <p className="font-display mt-1 text-[32px] font-extrabold text-[#FDB71A] tabular-nums">{monthTotal}</p>
-        </div>
-        <div className="rounded-[14px] border border-[#B45309]/50 bg-[#B45309]/10 p-4">
-          <p className="text-[12px] text-[#FDB71A]">Más de 30 días sin registro</p>
-          <p className="font-display mt-1 text-[32px] font-extrabold text-[#FCA5A5] tabular-nums">{alertCount}</p>
-        </div>
+        {[
+          { label: 'Habilitados', value: enabledCount, color: 'text-white', border: 'border-[#2A2A2F] bg-[#121214]' },
+          { label: 'Activos', value: activeCount, color: 'text-[#4ADE80]', border: 'border-[#2A2A2F] bg-[#121214]' },
+          { label: 'Garantías del mes', value: monthTotal, color: 'text-[#FDB71A]', border: 'border-[#2A2A2F] bg-[#121214]' },
+          { label: 'Más de 30 días sin registro', value: alertCount, color: 'text-[#FCA5A5]', border: 'border-[#B45309]/50 bg-[#B45309]/10' },
+        ].map((kpi) => (
+          <div key={kpi.label} className={`rounded-[14px] border p-4 ${kpi.border}`}>
+            <p className="text-[12px] text-[#878A8F]">{kpi.label}</p>
+            <p className={`font-display mt-1 text-[32px] font-extrabold tabular-nums ${kpi.color}`}>
+              {kpi.value}
+            </p>
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -150,30 +143,7 @@ export function DistributorClientsView() {
           })}
         </section>
 
-        <section className="rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-5 lg:col-span-5">
-          {selected ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[#FDB71A]">
-                <Users className="h-5 w-5" strokeWidth={1.75} />
-                <h3 className="font-display text-[22px] font-bold text-white">Detalle del subdistribuidor</h3>
-              </div>
-              <p className="text-[16px] font-bold text-white">{selected.name}</p>
-              <div className="space-y-2 border-t border-[#2A2A2F] pt-3 text-[13px]">
-                <p className="flex justify-between"><span className="text-[#878A8F]">Responsable</span><span className="text-white">{selected.ownerName}</span></p>
-                <p className="flex justify-between"><span className="text-[#878A8F]">Ciudad</span><span className="text-white">{selected.city}</span></p>
-                <p className="flex justify-between"><span className="text-[#878A8F]">Contacto</span><span className="text-white tabular-nums">{selected.phone}</span></p>
-                <p className="flex justify-between"><span className="text-[#878A8F]">Estado</span><span className="font-semibold text-white">{selected.active ? 'Activo' : 'Sin actividad reciente'}</span></p>
-                <p className="flex justify-between"><span className="text-[#878A8F]">Garantías del mes</span><span className="font-bold text-[#FDB71A] tabular-nums">{selected.warrantiesMonth}</span></p>
-                <p className="flex justify-between"><span className="text-[#878A8F]">Acumulado anual</span><span className="text-white tabular-nums">{selected.warrantiesYear}</span></p>
-                <p className="flex justify-between"><span className="text-[#878A8F]">Último registro</span><span className="text-white tabular-nums">{selected.lastRegistrationDate}</span></p>
-              </div>
-            </div>
-          ) : (
-            <p className="text-[14px] text-[#878A8F]">
-              Selecciona un subdistribuidor del ranking para ver su detalle completo.
-            </p>
-          )}
-        </section>
+        <SubdistributorDetailCard selected={selected} />
       </div>
     </div>
   );

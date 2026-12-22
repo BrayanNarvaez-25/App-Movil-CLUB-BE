@@ -97,3 +97,12 @@ export function buildSubdistributorsCsv(rows: SubdistributorRecord[]): string {
   );
   return [header, ...lines].join('\n');
 }
+
+export function getSubdistributorSummary(rows: SubdistributorRecord[]) {
+  return {
+    enabledCount: rows.filter((s) => s.enabled).length,
+    activeCount: rows.filter((s) => s.active).length,
+    monthTotal: rows.reduce((acc, s) => acc + s.warrantiesMonth, 0),
+    alertCount: rows.filter((s) => s.daysSinceLastRecord > 30).length,
+  };
+}
