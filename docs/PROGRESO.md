@@ -66,4 +66,4 @@
 - [x] Fase B0 (`v0.7.0`): `docs/CAMBIOS-BENEFICIOS.md`, `docs/MAPA-BENEFICIOS.md`, `AGENTS.md` y alcances de `commitlint`.
 - [x] Fase B5 (`v0.8.0`): Contrato de datos, semilla alineada y reglas de cálculo con pruebas.
 - [x] Fase B6 (`v0.9.0`): Pantalla de Beneficios (U1–U7) y conservación de solicitudes.
-- [ ] Fase B7 (`v0.10.0`): Recorrido demo, responsive y regresión final.
+- [x] Fase B7 (`v0.10.0`): Recorrido demo, responsive y regresión final.

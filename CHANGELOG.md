@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-22
+
+### Cambiado
+- Recorrido demo (`DemoTour.tsx`) actualizado con los 2 nuevos pasos de Beneficios para Distribuidor, Mayorista y Detallista: Mi plan de beneficios (monto y saldo) y Visualizador de metas + ejecución por local (Fase B7).
+
+### Verificado
+- Suite completa (28/28 pruebas), compilación, tipos, 0 emojis, 0 `console.log` y 100 % de los archivos nuevos <= 150 líneas.
+
 ## [0.9.0] - 2026-12-22
 
 ### Agregado
