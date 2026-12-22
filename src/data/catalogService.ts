@@ -1,4 +1,5 @@
 import type { CatalogCategory, CatalogProduct } from '../types';
+import { matchesFuzzyQuery } from '../utils/fuzzySearch';
 
 /**
  * Simulación desacoplada del servicio API del proveedor de loyalty.
@@ -293,8 +294,8 @@ export const catalogService = {
         if (item.points > params.availablePoints) return false;
       }
       if (q) {
-        const hay = `${item.name} ${item.brand} ${item.category} ${item.subcategory}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const hay = `${item.name} ${item.brand} ${item.category} ${item.subcategory}`;
+        if (!matchesFuzzyQuery(hay, q)) return false;
       }
       return true;
     }).map((p) => ({ ...p }));

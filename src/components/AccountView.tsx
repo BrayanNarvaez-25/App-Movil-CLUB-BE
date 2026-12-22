@@ -40,6 +40,7 @@ export function AccountView({ focusLegals = false }: { focusLegals?: boolean }) 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showRules, setShowRules] = useState(focusLegals);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   const [newLabel, setNewLabel] = useState('');
   const [newStreet, setNewStreet] = useState('');
@@ -274,13 +275,23 @@ export function AccountView({ focusLegals = false }: { focusLegals?: boolean }) 
           />
         </button>
         {showRules && (
-          <div className="space-y-2 border-t border-[#2A2A2F] pt-3 text-[13px] leading-relaxed text-[#C7C9C8]">
-            <p>
-              El programa Club de la Energía premia el registro verídico de garantías mediante código QR en territorio ecuatoriano. Los puntos disponibles vencen el 31 de diciembre de cada año.
-            </p>
-            <p>
-              La categoría personal se calcula con los puntos acumulados y nunca se reduce al canjear productos. En cumplimiento de la Ley Orgánica de Protección de Datos Personales (LOPDP), el usuario puede actualizar sus datos o solicitar la baja de la cuenta.
-            </p>
+          <div className="space-y-3 border-t border-[#2A2A2F] pt-3 text-[13px] leading-relaxed text-[#C7C9C8]">
+            <div className="rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3">
+              <p className="text-[12px] font-semibold text-[#FDB71A]">
+                Reglamento del Programa · Versión 2.1 (Vigente desde 01/11/2026)
+              </p>
+              <p className="mt-1">
+                El programa Club de la Energía premia el registro verídico de garantías mediante código QR en territorio ecuatoriano. Los puntos disponibles vencen el 31 de diciembre de cada año y la categoría personal nunca se reduce al canjear.
+              </p>
+            </div>
+            <div className="rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3">
+              <p className="text-[12px] font-semibold text-[#FDB71A]">
+                Política de Privacidad y Protección de Datos (LOPDP) · Versión 1.4 (Vigente desde 01/11/2026)
+              </p>
+              <p className="mt-1">
+                En cumplimiento de la Ley Orgánica de Protección de Datos Personales (LOPDP), puedes actualizar tus datos o eliminar tu cuenta. Al eliminarla, las garantías registradas se conservan anonimizadas para respaldo técnico.
+              </p>
+            </div>
           </div>
         )}
 
@@ -348,7 +359,10 @@ export function AccountView({ focusLegals = false }: { focusLegals?: boolean }) 
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
-          onClick={() => setShowDeleteModal(false)}
+          onClick={() => {
+            setShowDeleteModal(false);
+            setDeleteConfirmText('');
+          }}
         >
           <div
             className="w-full max-w-sm rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-5"
@@ -356,22 +370,34 @@ export function AccountView({ focusLegals = false }: { focusLegals?: boolean }) 
           >
             <h3 className="font-display text-[24px] font-bold text-white">¿Eliminar cuenta?</h3>
             <p className="mt-2 text-[14px] text-[#C7C9C8]">
-              Confirmar esta acción cerrará tu sesión y mostrará la pantalla de cuenta eliminada del prototipo.
+              Esta acción cerrará tu sesión y dejará tus garantías registradas de forma anonimizada. Escribe <span className="font-bold text-white">ELIMINAR</span> para confirmar.
             </p>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value.toUpperCase())}
+              placeholder="Escribe ELIMINAR"
+              className="mt-3 min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] uppercase text-white placeholder:normal-case placeholder:text-[#878A8F] focus:border-[#EE3124] focus:outline-none"
+            />
             <div className="mt-5 flex gap-2">
               <button
                 type="button"
+                disabled={deleteConfirmText.trim() !== 'ELIMINAR'}
                 onClick={() => {
                   setShowDeleteModal(false);
+                  setDeleteConfirmText('');
                   deleteAccount();
                 }}
-                className="min-h-[44px] flex-1 rounded-[8px] bg-[#B91C1C] text-[14px] font-semibold text-white"
+                className="min-h-[44px] flex-1 rounded-[8px] bg-[#B91C1C] text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Sí, eliminar
               </button>
               <button
                 type="button"
-                onClick={() => setShowDeleteModal(false)}
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setDeleteConfirmText('');
+                }}
                 className="min-h-[44px] flex-1 rounded-[8px] border border-[#2A2A2F] text-[14px] text-white"
               >
                 Cancelar

@@ -89,10 +89,13 @@ export function CatalogView() {
     checkoutCart,
     submitOrderSurvey,
     advanceOrderStatus,
+    refundOrder,
     addAddress,
     activeCartCount,
     notify,
   } = useApp();
+
+  const [catalogLoadError, setCatalogLoadError] = useState(false);
 
   const [selectedProductId, setSelectedProductId] = useState<string>('prod-01');
   const [detailQty, setDetailQty] = useState(1);
@@ -503,17 +506,57 @@ export function CatalogView() {
                     <p className="pt-1 text-[12px] text-[#878A8F]">
                       Dirección: {order.addressLabel} — {order.addressText}
                     </p>
+                    <p className="flex flex-wrap items-center gap-2 pt-1 text-[12px] text-[#C7C9C8]">
+                      <span>
+                        Guía:{' '}
+                        <span className="font-semibold text-white tabular-nums">
+                          {order.trackingCode ?? `EC-SRV-${order.orderNumber.slice(-4)}`}
+                        </span>
+                      </span>
+                      <a
+                        href={order.trackingUrl ?? '#'}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          notify(
+                            `Rastreo simulado para guía ${order.trackingCode ?? `EC-SRV-${order.orderNumber.slice(-4)}`}.`,
+                            'info'
+                          );
+                        }}
+                        className="font-semibold text-[#FDB71A] underline"
+                      >
+                        Ver rastreo
+                      </a>
+                    </p>
                   </div>
 
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {order.status !== 'Entregado' && (
-                      <button
-                        type="button"
-                        onClick={() => advanceOrderStatus(order.id)}
-                        className="min-h-[40px] rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3 text-[13px] font-semibold text-white hover:border-[#FDB71A]"
-                      >
-                        Simular avance de estado
-                      </button>
+                    {order.refunded ? (
+                      <span className="flex min-h-[44px] items-center rounded-[8px] border border-[#B91C1C]/40 bg-[#B91C1C]/10 px-3 text-[12px] font-semibold text-[#FCA5A5]">
+                        Canje anulado · Puntos devueltos
+                      </span>
+                    ) : (
+                      <>
+                        {order.status !== 'Entregado' && (
+                          <button
+                            type="button"
+                            onClick={() => advanceOrderStatus(order.id)}
+                            className="min-h-[44px] rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3 text-[13px] font-semibold text-white hover:border-[#FDB71A]"
+                          >
+                            Simular avance de estado
+                          </button>
+                        )}
+                        {order.status !== 'Entregado' && (
+                          <button
+                            type="button"
+                            onClick={() => refundOrder(order.id)}
+                            className="min-h-[44px] rounded-[8px] border border-[#B91C1C]/50 bg-[#B91C1C]/10 px-3 text-[13px] font-semibold text-[#FCA5A5] hover:bg-[#B91C1C]/20"
+                          >
+                            Reportar error y devolver puntos
+                          </button>
+                        )}
+                      </>
                     )}
                     {!order.survey ? (
                       <button
@@ -960,18 +1003,46 @@ export function CatalogView() {
             </div>
           )}
 
-          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-[13px] text-[#C7C9C8]">
-            <input
-              type="checkbox"
-              checked={onlyAffordable}
-              onChange={(e) => setOnlyAffordable(e.target.checked)}
-              className="h-4 w-4 accent-[#FDB71A]"
-            />
-            <span>Solo con mis puntos disponibles ({fmt(pointsSummary.available)} pts)</span>
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#C7C9C8]">
+              <input
+                type="checkbox"
+                checked={onlyAffordable}
+                onChange={(e) => setOnlyAffordable(e.target.checked)}
+                className="h-4 w-4 accent-[#FDB71A]"
+              />
+              <span>Solo con mis puntos disponibles ({fmt(pointsSummary.available)} pts)</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setCatalogLoadError(true)}
+              className="text-[12px] font-medium text-[#878A8F] underline hover:text-white"
+            >
+              Simular error de catálogo
+            </button>
+          </div>
         </div>
 
-        {filteredProducts.length === 0 ? (
+        {catalogLoadError ? (
+          <div className="rounded-[14px] border border-[#B91C1C]/50 bg-[#B91C1C]/10 p-8 text-center">
+            <p className="text-[15px] font-semibold text-white">
+              No pudimos cargar el catálogo del proveedor en este momento.
+            </p>
+            <p className="mt-1 text-[13px] text-[#FCA5A5]">
+              Verifica tu conexión e intenta nuevamente.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCatalogLoadError(false);
+                notify('Catálogo recargado correctamente.', 'success');
+              }}
+              className="mt-4 min-h-[44px] rounded-[8px] bg-[#EE3124] px-5 text-[14px] font-semibold text-white hover:bg-[#C9251A]"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-8 text-center">
             <p className="text-[14px] text-[#C7C9C8]">
               No hay productos que coincidan con tus filtros.
