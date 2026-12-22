@@ -13,6 +13,11 @@ import { useApp } from '../context/AppContext';
 import { PROFILE_PRESETS } from '../data/seedData';
 import { ROLE_META } from '../data/permissions';
 import type { UserRole } from '../types';
+import {
+  GENERIC_LOGIN_ERROR,
+  isValidCedulaOrRuc,
+  validateCompleteProfile,
+} from '../utils/accessValidation';
 import { BrandLogo } from './BrandLogo';
 
 const ALL_ROLES: UserRole[] = [
@@ -62,12 +67,8 @@ export function AccessFlow() {
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{10}$/.test(cedula.trim())) {
-      setLoginError('Ingresa una cédula válida de 10 dígitos.');
-      return;
-    }
-    if (password.trim().length < 6) {
-      setLoginError('Ingresa tu clave para continuar.');
+    if (!isValidCedulaOrRuc(cedula) || password.trim().length < 6) {
+      setLoginError(GENERIC_LOGIN_ERROR);
       return;
     }
     setLoginError('');
@@ -357,7 +358,7 @@ export function AccessFlow() {
               Club de la Energía
             </h1>
             <p className="mt-2 text-[14px] text-[#878A8F]">
-              Inicia sesión con tu cédula y clave para continuar.
+              Inicia sesión con tu cédula o RUC y clave para continuar.
             </p>
           </div>
 
@@ -368,16 +369,16 @@ export function AccessFlow() {
             <div className="space-y-4">
               <div>
                 <label htmlFor="login-ced" className="mb-1.5 block text-[13px] font-medium text-[#C7C9C8]">
-                  Cédula
+                  Cédula o RUC
                 </label>
                 <input
                   id="login-ced"
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  maxLength={13}
                   value={cedula}
                   onChange={(e) => setCedula(e.target.value.replace(/\D/g, ''))}
-                  placeholder="0999001122"
+                  placeholder="0999001122 o 1790012345001"
                   className="min-h-[48px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
                 />
               </div>
@@ -520,22 +521,22 @@ export function AccessFlow() {
             ) : (
               <div className="mt-4">
                 <p className="text-[13px] text-[#878A8F]">
-                  Ingresa tu número de cédula para recibir instrucciones de restablecimiento.
+                  Ingresa tu número de cédula o RUC para recibir instrucciones de restablecimiento.
                 </p>
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  maxLength={13}
                   value={forgotCedula}
                   onChange={(e) => setForgotCedula(e.target.value.replace(/\D/g, ''))}
-                  placeholder="0999001122"
+                  placeholder="0999001122 o 1790012345001"
                   className="mt-3 min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums focus:border-[#FDB71A] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (!/^\d{10}$/.test(forgotCedula)) {
-                      notify('Ingresa una cédula de 10 dígitos.', 'warning');
+                    if (!isValidCedulaOrRuc(forgotCedula)) {
+                      notify('Ingresa una cédula de 10 dígitos o un RUC de 13 dígitos.', 'warning');
                       return;
                     }
                     setForgotSent(true);
