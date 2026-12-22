@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-22
+
+### Cambiado
+- Recorrido demo (`DemoTour.tsx`) actualizado para incluir el módulo propio de Mantenimiento y reconocimiento, Mis canjes, reportes CSV/Excel y menú Más.
+
+### Verificado
+- Suite de regresión integral de los 5 perfiles (`src/regression/allRolesRegression.test.ts`) en verde junto a todas las pruebas unitarias.
+- Auditoría limpia sin emojis ni `console.log` de depuración; compilación y verificación de tipos aprobadas.
+
 ## [0.5.0] - 2026-12-22
 
 ### Agregado
