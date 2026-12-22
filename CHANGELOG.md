@@ -5,6 +5,13 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-22
+
+### Agregado
+- Contrato de datos de Beneficios en `src/types/benefitsContract.ts` alineado a la sección 4 del Spec 3 (Fase B5).
+- Semilla simulada (`src/data/benefitsSeed.ts`) con montos por nivel, planes en modo `monto` y `categoria`, locales, periodos y ejecuciones.
+- Reglas puras de cálculo en `src/utils/benefitsCalculations.ts` y pruebas unitarias en `src/utils/benefitsCalculations.test.ts`.
+
 ## [0.7.0] - 2026-12-22
 
 ### Agregado
