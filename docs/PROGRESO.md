@@ -7,7 +7,7 @@
 | 2 | Registro de garantía y puntos | `fix/fase-02-garantias` | `v0.3.0` | Completada |
 | 3 | Navegación y módulos por perfil | `fix/fase-03-navegacion` | `v0.4.0` | Completada |
 | 4 | Verificación de lo pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Completada |
-| 5 | Cierre y regresión | `chore/fase-05-cierre` | `v0.6.0` | Pendiente |
+| 5 | Cierre y regresión | `chore/fase-05-cierre` | `v0.6.0` | Completada |
 
 ## Detalle por fase
 
@@ -55,3 +55,9 @@
 - [x] Centro de notificaciones (bienvenida, acreditación de puntos, estado de pedidos) en la cabecera.
 - [x] Bloqueo tras 3 intentos fallidos y recuperación de clave únicamente por correo electrónico.
 - [x] Áreas táctiles de 44 px y control de desbordamiento horizontal verificados.
+
+### Fase 5 · Cierre y regresión
+- [x] Recorrido demo (`DemoTour.tsx`) actualizado con Mantenimiento, Mis canjes, CSV/Excel y botón Más.
+- [x] Regresión automatizada de los 5 perfiles en `src/regression/allRolesRegression.test.ts` en verde.
+- [x] Auditoría final: 0 emojis y 0 `console.log` en `src/` y `docs/`.
+- [x] Todos los criterios de aceptación de la Sección 4 cumplidos y `CHANGELOG.md` cerrado (`v0.6.0`).
