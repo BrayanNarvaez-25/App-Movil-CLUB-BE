@@ -5,6 +5,11 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-12-22
+
+### Agregado
+- Nueva pantalla modular de Beneficios (`BenefitsPortalView`, `BenefitsPlanCard`, `BenefitsGoalsVisualizer`, `BenefitsExecutionList`) con monto mensual, saldo, modo `monto`/`categoria`, visualizador de metas por nivel, ejecuciones por local con vista previa de evidencia, historial de periodos y estados vacíos/error con `Reintentar` (U1–U7, Fase B6).
+
 ## [0.8.0] - 2026-12-22
 
 ### Agregado
