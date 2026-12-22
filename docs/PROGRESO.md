@@ -3,7 +3,7 @@
 | Fase | Nombre | Rama | Tag | Estado |
 |---|---|---|---|---|
 | 0 | Reconocimiento y línea base | `chore/fase-00-reconocimiento` | `v0.1.0` | Completada |
-| 1 | Acceso | `fix/fase-01-acceso` | `v0.2.0` | Pendiente |
+| 1 | Acceso | `fix/fase-01-acceso` | `v0.2.0` | Completada |
 | 2 | Registro de garantía y puntos | `fix/fase-02-garantias` | `v0.3.0` | Pendiente |
 | 3 | Navegación y módulos por perfil | `fix/fase-03-navegacion` | `v0.4.0` | Pendiente |
 | 4 | Verificación de lo pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Pendiente |
@@ -18,3 +18,10 @@
 - [x] Ejecutor de pruebas (`vitest`) y prueba base en verde.
 - [x] Hooks de Git (Husky + commitlint) configurados.
 - [x] Scripts de calidad en verde (`npm run lint`, `npm test`, `npm run build`).
+
+### Fase 1 · Acceso
+- [x] A1: Eliminado auto-registro de subdistribuidores y estado `cuenta-pendiente`.
+- [x] A2: Agregada nueva clave opcional y tres casillas obligatorias en primer ingreso (paso 2).
+- [x] A3: Login y recuperación aceptan cédula de 10 dígitos o RUC de 13 con error genérico.
+- [x] A4: Guarda de módulos por URL (`hash` y `pathname`) con redirección y aviso por perfil.
+- [x] Pruebas unitarias en `accessValidation.test.ts` y `routeGuard.test.ts` en verde.

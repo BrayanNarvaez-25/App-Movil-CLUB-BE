@@ -2,19 +2,22 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
-  Clock,
   Eye,
   EyeOff,
   Lock,
   ShieldCheck,
   Trash2,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { DISTRIBUTOR_OPTIONS, PROFILE_PRESETS } from '../data/seedData';
+import { PROFILE_PRESETS } from '../data/seedData';
 import { ROLE_META } from '../data/permissions';
 import type { UserRole } from '../types';
+import {
+  GENERIC_LOGIN_ERROR,
+  isValidCedulaOrRuc,
+  validateCompleteProfile,
+} from '../utils/accessValidation';
 import { BrandLogo } from './BrandLogo';
 
 const ALL_ROLES: UserRole[] = [
@@ -33,8 +36,6 @@ export function AccessFlow() {
     loginAsRole,
     acceptConsents,
     completeProfile,
-    registerSubdistributor,
-    pendingSubdistributor,
     notify,
   } = useApp();
 
@@ -56,18 +57,12 @@ export function AccessFlow() {
   const [phone, setPhone] = useState(user.phone);
   const [email, setEmail] = useState(user.email);
   const [birthDate, setBirthDate] = useState(user.birthDate);
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [acceptTermsStep2, setAcceptTermsStep2] = useState(false);
+  const [acceptCommsStep2, setAcceptCommsStep2] = useState(false);
+  const [acceptDataStep2, setAcceptDataStep2] = useState(false);
   const [profileErr, setProfileErr] = useState('');
-
-  // Estado Registro Subdistribuidor
-  const [subCode, setSubCode] = useState('');
-  const [subName, setSubName] = useState('');
-  const [subCedula, setSubCedula] = useState('');
-  const [subDistributor, setSubDistributor] = useState(DISTRIBUTOR_OPTIONS[0]);
-  const [subPhone, setSubPhone] = useState('');
-  const [subEmail, setSubEmail] = useState('');
-  const [subPass, setSubPass] = useState('');
-  const [subShowPass, setSubShowPass] = useState(false);
-  const [subErr, setSubErr] = useState('');
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
@@ -77,12 +72,8 @@ export function AccessFlow() {
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{10}$/.test(cedula.trim())) {
-      setLoginError('Ingresa una cédula válida de 10 dígitos.');
-      return;
-    }
-    if (password.trim().length < 6) {
-      setLoginError('Ingresa tu clave para continuar.');
+    if (!isValidCedulaOrRuc(cedula) || password.trim().length < 6) {
+      setLoginError(GENERIC_LOGIN_ERROR);
       return;
     }
     setLoginError('');
@@ -91,62 +82,32 @@ export function AccessFlow() {
     setBirthDate(PROFILE_PRESETS[selectedRole].birthDate);
     setAcceptRules(false);
     setAcceptLopdp(false);
+    setNewPassword('');
+    setShowNewPass(false);
+    setAcceptTermsStep2(false);
+    setAcceptCommsStep2(false);
+    setAcceptDataStep2(false);
+    setProfileErr('');
     loginAsRole(selectedRole, false);
   };
 
   const handleCompleteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^09\d{8}$/.test(phone.trim())) {
-      setProfileErr('El celular debe tener 10 dígitos e iniciar en 09.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setProfileErr('Ingresa un correo electrónico válido.');
-      return;
-    }
-    if (!birthDate) {
-      setProfileErr('Selecciona tu fecha de nacimiento.');
+    const validationError = validateCompleteProfile({
+      phone,
+      email,
+      birthDate,
+      newPassword,
+      acceptTerms: acceptTermsStep2,
+      acceptCommunications: acceptCommsStep2,
+      acceptDataTreatment: acceptDataStep2,
+    });
+    if (validationError) {
+      setProfileErr(validationError);
       return;
     }
     setProfileErr('');
     completeProfile({ phone: phone.trim(), email: email.trim(), birthDate });
-  };
-
-  const handleSubSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (subCode.trim().length < 4) {
-      setSubErr('Ingresa el código de registro entregado por tu distribuidor.');
-      return;
-    }
-    if (subName.trim().length < 5) {
-      setSubErr('Ingresa nombres y apellidos completos.');
-      return;
-    }
-    if (!/^\d{10}$/.test(subCedula.trim())) {
-      setSubErr('La cédula debe tener 10 dígitos numéricos.');
-      return;
-    }
-    if (!/^09\d{8}$/.test(subPhone.trim())) {
-      setSubErr('El celular debe tener 10 dígitos e iniciar en 09.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subEmail.trim())) {
-      setSubErr('Ingresa un correo electrónico válido.');
-      return;
-    }
-    if (subPass.length < 8 || !/[A-Za-z]/.test(subPass) || !/\d/.test(subPass)) {
-      setSubErr('La clave debe tener al menos 8 caracteres, incluyendo letras y números.');
-      return;
-    }
-    setSubErr('');
-    registerSubdistributor({
-      code: subCode.trim().toUpperCase(),
-      fullName: subName.trim(),
-      cedula: subCedula.trim(),
-      distributor: subDistributor,
-      phone: subPhone.trim(),
-      email: subEmail.trim(),
-    });
   };
 
   // --- Pantalla 2: Primer ingreso ---
@@ -311,6 +272,75 @@ export function AccessFlow() {
                 required
               />
             </div>
+
+            <div>
+              <label htmlFor="comp-new-pass" className="mb-1.5 block text-[13px] font-medium text-[#C7C9C8]">
+                Nueva clave (opcional)
+              </label>
+              <div className="relative">
+                <input
+                  id="comp-new-pass"
+                  type={showNewPass ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres, letras y números"
+                  className="min-h-[48px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 pr-12 text-[16px] text-white placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPass((v) => !v)}
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#878A8F] hover:text-white"
+                  aria-label={showNewPass ? 'Ocultar nueva clave' : 'Mostrar nueva clave'}
+                >
+                  {showNewPass ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                </button>
+              </div>
+              <p className="mt-1 text-[12px] text-[#878A8F]">
+                Déjala vacía si prefieres mantener tu clave actual.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3.5 transition-colors hover:border-[#878A8F]">
+                <input
+                  type="checkbox"
+                  checked={acceptTermsStep2}
+                  onChange={(e) => setAcceptTermsStep2(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
+                />
+                <span className="text-[13px] leading-snug text-[#C7C9C8]">
+                  Acepto los términos y condiciones del programa Club de la Energía.
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3.5 transition-colors hover:border-[#878A8F]">
+                <input
+                  type="checkbox"
+                  checked={acceptCommsStep2}
+                  onChange={(e) => setAcceptCommsStep2(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
+                />
+                <span className="text-[13px] leading-snug text-[#C7C9C8]">
+                  Autorizo recibir comunicaciones, alertas y novedades del programa.
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3.5 transition-colors hover:border-[#878A8F]">
+                <input
+                  type="checkbox"
+                  checked={acceptDataStep2}
+                  onChange={(e) => setAcceptDataStep2(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
+                />
+                <span className="text-[13px] leading-snug text-[#C7C9C8]">
+                  Autorizo el tratamiento de mis datos personales conforme a la LOPDP.
+                </span>
+              </label>
+            </div>
           </div>
 
           {profileErr && (
@@ -329,228 +359,13 @@ export function AccessFlow() {
             </button>
             <button
               type="submit"
-              className="flex min-h-[48px] flex-1 items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A]"
+              disabled={!acceptTermsStep2 || !acceptCommsStep2 || !acceptDataStep2}
+              className="flex min-h-[48px] flex-1 items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Confirmar e ingresar
             </button>
           </div>
         </form>
-      </div>
-    );
-  }
-
-  // --- Pantalla 4: Registro de subdistribuidor ---
-  if (accessStep === 'registro-subdistribuidor') {
-    return (
-      <div className="be-slant-pattern flex min-h-screen items-center justify-center bg-black px-4 py-8">
-        <form
-          onSubmit={handleSubSubmit}
-          className="w-full max-w-lg rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-6"
-        >
-          <div className="mb-5 flex items-center justify-between">
-            <BrandLogo variant="horizontal-color" className="h-9 w-auto" />
-            <button
-              type="button"
-              onClick={() => setAccessStep('login')}
-              className="flex h-10 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium text-[#878A8F] hover:bg-[#1C1C20] hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-              <span>Login</span>
-            </button>
-          </div>
-
-          <h1 className="font-display text-[30px] font-extrabold leading-tight text-white">
-            Registro de subdistribuidor
-          </h1>
-          <p className="mt-1 text-[14px] text-[#878A8F]">
-            Los demás perfiles se activan directamente por Baterías Ecuador.
-          </p>
-
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label htmlFor="sub-code" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Código de registro
-              </label>
-              <input
-                id="sub-code"
-                type="text"
-                value={subCode}
-                onChange={(e) => setSubCode(e.target.value.toUpperCase())}
-                placeholder="Ej: BE-SUB-2026"
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white uppercase placeholder:normal-case placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
-                required
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="sub-name" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Nombres completos
-              </label>
-              <input
-                id="sub-name"
-                type="text"
-                value={subName}
-                onChange={(e) => setSubName(e.target.value)}
-                placeholder="Nombre y apellido"
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="sub-ced" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Cédula
-              </label>
-              <input
-                id="sub-ced"
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={subCedula}
-                onChange={(e) => setSubCedula(e.target.value.replace(/\D/g, ''))}
-                placeholder="1799000000"
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="sub-phone" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Celular
-              </label>
-              <input
-                id="sub-phone"
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={subPhone}
-                onChange={(e) => setSubPhone(e.target.value.replace(/\D/g, ''))}
-                placeholder="0990000000"
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
-                required
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="sub-email" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Correo electrónico
-              </label>
-              <input
-                id="sub-email"
-                type="email"
-                value={subEmail}
-                onChange={(e) => setSubEmail(e.target.value)}
-                placeholder="correo@ejemplo.ec"
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
-                required
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="sub-dist" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Distribuidor asignado
-              </label>
-              <select
-                id="sub-dist"
-                value={subDistributor}
-                onChange={(e) => setSubDistributor(e.target.value)}
-                className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white focus:border-[#FDB71A] focus:outline-none"
-              >
-                {DISTRIBUTOR_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt} className="bg-[#121214]">
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="sub-pass" className="mb-1 block text-[13px] font-medium text-[#C7C9C8]">
-                Crear clave (mínimo 8 caracteres, letras y números)
-              </label>
-              <div className="relative">
-                <input
-                  id="sub-pass"
-                  type={subShowPass ? 'text' : 'password'}
-                  value={subPass}
-                  onChange={(e) => setSubPass(e.target.value)}
-                  className="min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 pr-12 text-[16px] text-white focus:border-[#FDB71A] focus:outline-none"
-                  placeholder="Ejemplo2026"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setSubShowPass((s) => !s)}
-                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#878A8F] hover:text-white"
-                  aria-label={subShowPass ? 'Ocultar clave' : 'Mostrar clave'}
-                >
-                  {subShowPass ? <EyeOff className="h-4 w-4" strokeWidth={1.75} /> : <Eye className="h-4 w-4" strokeWidth={1.75} />}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {subErr && (
-            <p className="mt-4 rounded-[8px] bg-[#B91C1C]/20 px-3 py-2 text-[13px] font-medium text-[#FCA5A5]">
-              {subErr}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="mt-6 flex min-h-[48px] w-full items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A]"
-          >
-            Enviar solicitud
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  // --- Estado posterior al registro: Cuenta pendiente ---
-  if (accessStep === 'cuenta-pendiente') {
-    return (
-      <div className="be-slant-pattern flex min-h-screen items-center justify-center bg-black px-4 py-8">
-        <div className="w-full max-w-md rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#B45309]/25 text-[#FDB71A]">
-            <Clock className="h-7 w-7" strokeWidth={1.75} />
-          </div>
-          <h1 className="font-display mt-4 text-[30px] font-extrabold text-white">
-            Cuenta pendiente
-          </h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#C7C9C8]">
-            Tu solicitud de subdistribuidor está en revisión por el equipo de Baterías Ecuador.
-          </p>
-
-          {pendingSubdistributor && (
-            <div className="mt-5 space-y-2 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-4 text-left text-[13px]">
-              <p className="flex justify-between gap-2">
-                <span className="text-[#878A8F]">Solicitante</span>
-                <span className="font-semibold text-white">{pendingSubdistributor.fullName}</span>
-              </p>
-              <p className="flex justify-between gap-2">
-                <span className="text-[#878A8F]">Cédula</span>
-                <span className="font-medium text-white tabular-nums">{pendingSubdistributor.cedula}</span>
-              </p>
-              <p className="flex justify-between gap-2">
-                <span className="text-[#878A8F]">Código</span>
-                <span className="font-medium text-[#FDB71A]">{pendingSubdistributor.code}</span>
-              </p>
-              <p className="flex justify-between gap-2">
-                <span className="text-[#878A8F]">Distribuidor</span>
-                <span className="truncate font-medium text-[#C7C9C8]">{pendingSubdistributor.distributor}</span>
-              </p>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setAccessStep('login')}
-            className="mt-6 flex min-h-[48px] w-full items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white hover:bg-[#C9251A]"
-          >
-            Volver al inicio de sesión
-          </button>
-        </div>
       </div>
     );
   }
@@ -625,7 +440,7 @@ export function AccessFlow() {
               Club de la Energía
             </h1>
             <p className="mt-2 text-[14px] text-[#878A8F]">
-              Inicia sesión con tu cédula y clave para continuar.
+              Inicia sesión con tu cédula o RUC y clave para continuar.
             </p>
           </div>
 
@@ -636,16 +451,16 @@ export function AccessFlow() {
             <div className="space-y-4">
               <div>
                 <label htmlFor="login-ced" className="mb-1.5 block text-[13px] font-medium text-[#C7C9C8]">
-                  Cédula
+                  Cédula o RUC
                 </label>
                 <input
                   id="login-ced"
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  maxLength={13}
                   value={cedula}
                   onChange={(e) => setCedula(e.target.value.replace(/\D/g, ''))}
-                  placeholder="0999001122"
+                  placeholder="0999001122 o 1790012345001"
                   className="min-h-[48px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
                 />
               </div>
@@ -742,15 +557,6 @@ export function AccessFlow() {
               {ROLE_META[selectedRole].shortDesc}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setAccessStep('registro-subdistribuidor')}
-            className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-4 text-[14px] font-medium text-white hover:bg-[#1C1C20]"
-          >
-            <UserPlus className="h-4 w-4 text-[#FDB71A]" strokeWidth={1.75} />
-            <span>¿Eres subdistribuidor nuevo? Regístrate aquí</span>
-          </button>
         </div>
       </div>
 
@@ -797,22 +603,22 @@ export function AccessFlow() {
             ) : (
               <div className="mt-4">
                 <p className="text-[13px] text-[#878A8F]">
-                  Ingresa tu número de cédula para recibir instrucciones de restablecimiento.
+                  Ingresa tu número de cédula o RUC para recibir instrucciones de restablecimiento.
                 </p>
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  maxLength={13}
                   value={forgotCedula}
                   onChange={(e) => setForgotCedula(e.target.value.replace(/\D/g, ''))}
-                  placeholder="0999001122"
+                  placeholder="0999001122 o 1790012345001"
                   className="mt-3 min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums focus:border-[#FDB71A] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (!/^\d{10}$/.test(forgotCedula)) {
-                      notify('Ingresa una cédula de 10 dígitos.', 'warning');
+                    if (!isValidCedulaOrRuc(forgotCedula)) {
+                      notify('Ingresa una cédula de 10 dígitos o un RUC de 13 dígitos.', 'warning');
                       return;
                     }
                     setForgotSent(true);

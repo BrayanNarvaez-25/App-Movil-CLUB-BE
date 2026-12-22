@@ -9,8 +9,6 @@ export type AccessStep =
   | 'login'
   | 'primer-ingreso'
   | 'completar-datos'
-  | 'registro-subdistribuidor'
-  | 'cuenta-pendiente'
   | 'cuenta-eliminada';
 
 export type AppRoute =
