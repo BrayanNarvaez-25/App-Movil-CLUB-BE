@@ -45,9 +45,11 @@ export function AccessFlow() {
   const [password, setPassword] = useState('Energia2026');
   const [showPass, setShowPass] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-  const [forgotCedula, setForgotCedula] = useState('');
+  const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const isAccountLocked = failedAttempts >= 3;
 
   // Estado Primer Ingreso
   const [acceptRules, setAcceptRules] = useState(false);
@@ -72,10 +74,21 @@ export function AccessFlow() {
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidCedulaOrRuc(cedula) || password.trim().length < 6) {
-      setLoginError(GENERIC_LOGIN_ERROR);
+    if (isAccountLocked) {
+      setLoginError('Cuenta bloqueada tras 3 intentos fallidos. Recupera tu clave por correo o desbloquea en demo.');
       return;
     }
+    if (!isValidCedulaOrRuc(cedula) || password.trim().length < 6) {
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      setLoginError(
+        nextAttempts >= 3
+          ? 'Cuenta bloqueada temporalmente por superar 3 intentos fallidos.'
+          : `${GENERIC_LOGIN_ERROR} (Intento ${nextAttempts} de 3)`
+      );
+      return;
+    }
+    setFailedAttempts(0);
     setLoginError('');
     setPhone(PROFILE_PRESETS[selectedRole].phone);
     setEmail(PROFILE_PRESETS[selectedRole].email);
@@ -475,7 +488,7 @@ export function AccessFlow() {
                     onClick={() => {
                       setForgotOpen(true);
                       setForgotSent(false);
-                      setForgotCedula(cedula);
+                      setForgotEmail(PROFILE_PRESETS[selectedRole].email);
                     }}
                     className="text-[13px] font-medium text-[#FDB71A] hover:underline"
                   >
@@ -508,14 +521,27 @@ export function AccessFlow() {
             </div>
 
             {loginError && (
-              <p className="mt-3 rounded-[8px] bg-[#B91C1C]/20 px-3 py-2 text-[13px] font-medium text-[#FCA5A5]">
-                {loginError}
-              </p>
+              <div className="mt-3 rounded-[8px] bg-[#B91C1C]/20 px-3 py-2 text-[13px] font-medium text-[#FCA5A5]">
+                <p>{loginError}</p>
+                {isAccountLocked && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFailedAttempts(0);
+                      setLoginError('');
+                    }}
+                    className="mt-2 text-[12px] font-semibold text-[#FDB71A] underline"
+                  >
+                    Desbloquear cuenta (demo)
+                  </button>
+                )}
+              </div>
             )}
 
             <button
               type="submit"
-              className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A]"
+              disabled={isAccountLocked}
+              className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Ingresar (flujo primer ingreso)
             </button>
@@ -589,8 +615,8 @@ export function AccessFlow() {
               <div className="mt-4 text-center">
                 <CheckCircle2 className="mx-auto h-10 w-10 text-[#15803D]" strokeWidth={1.75} />
                 <p className="mt-3 text-[14px] text-[#C7C9C8]">
-                  Enviamos un código temporal simulado al correo y celular registrados para la cédula{' '}
-                  <span className="font-semibold text-white tabular-nums">{forgotCedula}</span>.
+                  Enviamos un enlace temporal de restablecimiento únicamente a tu correo electrónico registrado:{' '}
+                  <span className="font-semibold text-white">{forgotEmail}</span>.
                 </p>
                 <button
                   type="button"
@@ -603,29 +629,27 @@ export function AccessFlow() {
             ) : (
               <div className="mt-4">
                 <p className="text-[13px] text-[#878A8F]">
-                  Ingresa tu número de cédula o RUC para recibir instrucciones de restablecimiento.
+                  La recuperación de clave se realiza únicamente por correo electrónico registrado.
                 </p>
                 <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={13}
-                  value={forgotCedula}
-                  onChange={(e) => setForgotCedula(e.target.value.replace(/\D/g, ''))}
-                  placeholder="0999001122 o 1790012345001"
-                  className="mt-3 min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white tabular-nums focus:border-[#FDB71A] focus:outline-none"
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="usuario@ejemplo.ec"
+                  className="mt-3 min-h-[46px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 text-[16px] text-white focus:border-[#FDB71A] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (!isValidCedulaOrRuc(forgotCedula)) {
-                      notify('Ingresa una cédula de 10 dígitos o un RUC de 13 dígitos.', 'warning');
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) {
+                      notify('Ingresa un correo electrónico válido.', 'warning');
                       return;
                     }
                     setForgotSent(true);
                   }}
                   className="mt-4 min-h-[46px] w-full rounded-[8px] bg-[#EE3124] text-[15px] font-semibold text-white hover:bg-[#C9251A]"
                 >
-                  Enviar instrucciones
+                  Enviar enlace por correo
                 </button>
               </div>
             )}
