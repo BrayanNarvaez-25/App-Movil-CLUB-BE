@@ -3,6 +3,7 @@ import { ROLE_SEGMENT_LABEL } from '../config/appConfig';
 import { useApp } from '../context/AppContext';
 import { ROLE_META, getNavForRole, isPersonalPointsRole } from '../data/permissions';
 import { calculateBusinessLevel } from '../data/seedData';
+import { NotificationCenter } from './NotificationCenter';
 
 export function TopHeader() {
   const {
@@ -54,10 +55,12 @@ export function TopHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <NotificationCenter />
+
         <button
           type="button"
           onClick={startTour}
-          className="flex h-10 shrink-0 items-center gap-2 rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-3 text-[13px] font-semibold text-white transition-colors hover:border-[#FDB71A] hover:text-[#FDB71A] whitespace-nowrap"
+          className="flex h-11 shrink-0 items-center gap-2 rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-3 text-[13px] font-semibold text-white transition-colors hover:border-[#FDB71A] hover:text-[#FDB71A] whitespace-nowrap"
         >
           <PlayCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
           <span className="hidden sm:inline">Recorrido demo</span>
@@ -71,7 +74,7 @@ export function TopHeader() {
               navigate('catalogo');
               setCatalogSubView('cart');
             }}
-            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[#2A2A2F] bg-[#121214] text-white hover:border-[#EE3124]"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-[#2A2A2F] bg-[#121214] text-white hover:border-[#EE3124]"
             aria-label={`Abrir carrito (${activeCartCount})`}
           >
             <ShoppingCart className="h-4 w-4" strokeWidth={1.75} />
