@@ -45,12 +45,6 @@ interface PersistedState {
   trainingProgress: Record<string, TrainingProgress>;
   business: BusinessSnapshot;
   tourInvitedRoles: UserRole[];
-  pendingSubdistributor?: {
-    fullName: string;
-    cedula: string;
-    distributor: string;
-    code: string;
-  };
 }
 
 function getDefaultState(): PersistedState {
@@ -85,9 +79,18 @@ function loadPersistedState(): PersistedState {
     if (!parsed || !parsed.user || !parsed.warranties || !parsed.movements) {
       return getDefaultState();
     }
+    const validSteps: AccessStep[] = [
+      'login',
+      'primer-ingreso',
+      'completar-datos',
+      'cuenta-eliminada',
+    ];
+    const safeAccessStep =
+      parsed.accessStep && validSteps.includes(parsed.accessStep) ? parsed.accessStep : 'login';
     return {
       ...getDefaultState(),
       ...parsed,
+      accessStep: safeAccessStep,
     };
   } catch {
     return getDefaultState();
@@ -137,7 +140,6 @@ interface AppContextValue {
   pointsSummary: PointsSummary;
   unreadCommunicationsCount: number;
   activeCartCount: number;
-  pendingSubdistributor?: PersistedState['pendingSubdistributor'];
 
   // Recorrido demo
   showTourInvite: boolean;
@@ -159,14 +161,6 @@ interface AppContextValue {
   addAddress: (addr: Omit<UserAddress, 'id' | 'isDefault'>) => void;
   removeAddress: (id: string) => void;
   setDefaultAddress: (id: string) => void;
-  registerSubdistributor: (payload: {
-    code: string;
-    fullName: string;
-    cedula: string;
-    distributor: string;
-    phone: string;
-    email: string;
-  }) => void;
   logout: () => void;
   deleteAccount: () => void;
   resetDemo: () => void;
@@ -442,30 +436,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
     }));
   }, []);
-
-  const registerSubdistributor = useCallback(
-    (payload: {
-      code: string;
-      fullName: string;
-      cedula: string;
-      distributor: string;
-      phone: string;
-      email: string;
-    }) => {
-      setState((prev) => ({
-        ...prev,
-        pendingSubdistributor: {
-          fullName: payload.fullName,
-          cedula: payload.cedula,
-          distributor: payload.distributor,
-          code: payload.code,
-        },
-        accessStep: 'cuenta-pendiente',
-      }));
-      notify('Solicitud enviada para aprobación.', 'success');
-    },
-    [notify]
-  );
 
   const logout = useCallback(() => {
     setIsTourActive(false);
@@ -989,7 +959,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     pointsSummary,
     unreadCommunicationsCount,
     activeCartCount,
-    pendingSubdistributor: state.pendingSubdistributor,
     showTourInvite,
     dismissTourInvite,
     isTourActive,
@@ -1005,7 +974,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     addAddress,
     removeAddress,
     setDefaultAddress,
-    registerSubdistributor,
     logout,
     deleteAccount,
     resetDemo,
