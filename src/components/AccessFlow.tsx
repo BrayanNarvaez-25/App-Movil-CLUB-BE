@@ -57,6 +57,11 @@ export function AccessFlow() {
   const [phone, setPhone] = useState(user.phone);
   const [email, setEmail] = useState(user.email);
   const [birthDate, setBirthDate] = useState(user.birthDate);
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [acceptTermsStep2, setAcceptTermsStep2] = useState(false);
+  const [acceptCommsStep2, setAcceptCommsStep2] = useState(false);
+  const [acceptDataStep2, setAcceptDataStep2] = useState(false);
   const [profileErr, setProfileErr] = useState('');
 
   const handleRoleSelect = (role: UserRole) => {
@@ -77,21 +82,28 @@ export function AccessFlow() {
     setBirthDate(PROFILE_PRESETS[selectedRole].birthDate);
     setAcceptRules(false);
     setAcceptLopdp(false);
+    setNewPassword('');
+    setShowNewPass(false);
+    setAcceptTermsStep2(false);
+    setAcceptCommsStep2(false);
+    setAcceptDataStep2(false);
+    setProfileErr('');
     loginAsRole(selectedRole, false);
   };
 
   const handleCompleteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^09\d{8}$/.test(phone.trim())) {
-      setProfileErr('El celular debe tener 10 dígitos e iniciar en 09.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setProfileErr('Ingresa un correo electrónico válido.');
-      return;
-    }
-    if (!birthDate) {
-      setProfileErr('Selecciona tu fecha de nacimiento.');
+    const validationError = validateCompleteProfile({
+      phone,
+      email,
+      birthDate,
+      newPassword,
+      acceptTerms: acceptTermsStep2,
+      acceptCommunications: acceptCommsStep2,
+      acceptDataTreatment: acceptDataStep2,
+    });
+    if (validationError) {
+      setProfileErr(validationError);
       return;
     }
     setProfileErr('');
@@ -260,6 +272,75 @@ export function AccessFlow() {
                 required
               />
             </div>
+
+            <div>
+              <label htmlFor="comp-new-pass" className="mb-1.5 block text-[13px] font-medium text-[#C7C9C8]">
+                Nueva clave (opcional)
+              </label>
+              <div className="relative">
+                <input
+                  id="comp-new-pass"
+                  type={showNewPass ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres, letras y números"
+                  className="min-h-[48px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3.5 pr-12 text-[16px] text-white placeholder:text-[#878A8F] focus:border-[#FDB71A] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPass((v) => !v)}
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#878A8F] hover:text-white"
+                  aria-label={showNewPass ? 'Ocultar nueva clave' : 'Mostrar nueva clave'}
+                >
+                  {showNewPass ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                </button>
+              </div>
+              <p className="mt-1 text-[12px] text-[#878A8F]">
+                Déjala vacía si prefieres mantener tu clave actual.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3.5 transition-colors hover:border-[#878A8F]">
+                <input
+                  type="checkbox"
+                  checked={acceptTermsStep2}
+                  onChange={(e) => setAcceptTermsStep2(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
+                />
+                <span className="text-[13px] leading-snug text-[#C7C9C8]">
+                  Acepto los términos y condiciones del programa Club de la Energía.
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3.5 transition-colors hover:border-[#878A8F]">
+                <input
+                  type="checkbox"
+                  checked={acceptCommsStep2}
+                  onChange={(e) => setAcceptCommsStep2(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
+                />
+                <span className="text-[13px] leading-snug text-[#C7C9C8]">
+                  Autorizo recibir comunicaciones, alertas y novedades del programa.
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3.5 transition-colors hover:border-[#878A8F]">
+                <input
+                  type="checkbox"
+                  checked={acceptDataStep2}
+                  onChange={(e) => setAcceptDataStep2(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#EE3124]"
+                />
+                <span className="text-[13px] leading-snug text-[#C7C9C8]">
+                  Autorizo el tratamiento de mis datos personales conforme a la LOPDP.
+                </span>
+              </label>
+            </div>
           </div>
 
           {profileErr && (
@@ -278,7 +359,8 @@ export function AccessFlow() {
             </button>
             <button
               type="submit"
-              className="flex min-h-[48px] flex-1 items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A]"
+              disabled={!acceptTermsStep2 || !acceptCommsStep2 || !acceptDataStep2}
+              className="flex min-h-[48px] flex-1 items-center justify-center rounded-[8px] bg-[#EE3124] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Confirmar e ingresar
             </button>
