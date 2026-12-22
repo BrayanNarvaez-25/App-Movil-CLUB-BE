@@ -207,7 +207,7 @@ export function AcceleratorsView() {
               <button
                 type="button"
                 onClick={() => {
-                  navigate('garantias');
+                  navigate('activar');
                   setWarrantySubView('scanner');
                 }}
                 className="mt-auto min-h-[44px] w-full rounded-[8px] bg-[#EE3124] px-4 text-[14px] font-semibold text-white hover:bg-[#C9251A]"

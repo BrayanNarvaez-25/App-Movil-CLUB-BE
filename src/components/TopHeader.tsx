@@ -1,6 +1,8 @@
 import { Menu, PlayCircle, ShoppingCart } from 'lucide-react';
+import { ROLE_SEGMENT_LABEL } from '../config/appConfig';
 import { useApp } from '../context/AppContext';
 import { ROLE_META, getNavForRole, isPersonalPointsRole } from '../data/permissions';
+import { calculateBusinessLevel } from '../data/seedData';
 
 export function TopHeader() {
   const {
@@ -11,10 +13,23 @@ export function TopHeader() {
     startTour,
     activeCartCount,
     setCatalogSubView,
+    pointsSummary,
+    business,
   } = useApp();
 
   const currentNav = getNavForRole(user.role).find((n) => n.route === route);
   const title = currentNav?.label ?? 'Club de la Energía';
+
+  const registrationPct = Math.round(
+    (business.annualRegisteredUnits / Math.max(1, business.annualPurchasedUnits)) * 100
+  );
+  const businessLevel = calculateBusinessLevel(business.annualRegisteredUnits, registrationPct);
+  const levelLabel =
+    user.role === 'distribuidor' || user.role === 'mayorista'
+      ? businessLevel.current?.name ?? 'Inicial'
+      : pointsSummary.category.name;
+
+  const headerContext = `${ROLE_SEGMENT_LABEL[user.role]} · ${ROLE_META[user.role].label} · ${levelLabel}`;
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#2A2A2F] bg-black/95 px-4 backdrop-blur-md lg:h-16 lg:px-6">
@@ -29,11 +44,11 @@ export function TopHeader() {
         </button>
 
         <div className="min-w-0">
-          <h1 className="font-display truncate text-[22px] font-bold leading-none tracking-wide text-white lg:text-[24px]">
+          <h1 className="font-display truncate text-[20px] font-bold leading-none tracking-wide text-white sm:text-[22px] lg:text-[24px]">
             {title}
           </h1>
-          <p className="mt-0.5 hidden truncate text-[12px] text-[#878A8F] sm:block">
-            {ROLE_META[user.role].label} · {user.store}
+          <p className="mt-0.5 truncate text-[12px] font-medium text-[#FDB71A]">
+            {headerContext}
           </p>
         </div>
       </div>

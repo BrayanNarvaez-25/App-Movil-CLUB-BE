@@ -20,7 +20,7 @@ const ALL_ROLES: UserRole[] = [
   'detallista',
 ];
 
-export function AccountView() {
+export function AccountView({ focusLegals = false }: { focusLegals?: boolean }) {
   const {
     user,
     updateProfile,
@@ -38,7 +38,7 @@ export function AccountView() {
   const [email, setEmail] = useState(user.email);
   const [birthDate, setBirthDate] = useState(user.birthDate);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [showRules, setShowRules] = useState(false);
+  const [showRules, setShowRules] = useState(focusLegals);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const [newLabel, setNewLabel] = useState('');

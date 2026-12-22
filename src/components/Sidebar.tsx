@@ -5,11 +5,13 @@ import {
   Bell,
   Car,
   ChevronDown,
+  FileText,
   Gift,
   GraduationCap,
   Home,
   LayoutDashboard,
   LogOut,
+  PackageCheck,
   Pin,
   PinOff,
   Plane,
@@ -19,6 +21,7 @@ import {
   Trophy,
   User,
   Users,
+  Wrench,
   X,
   Zap,
 } from 'lucide-react';
@@ -29,7 +32,9 @@ import { BrandLogo } from './BrandLogo';
 const ICON_MAP: Record<NavItemConfig['icon'], React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   Home,
   QrCode,
+  Wrench,
   ShoppingBag,
+  PackageCheck,
   Award,
   GraduationCap,
   Zap,
@@ -43,6 +48,7 @@ const ICON_MAP: Record<NavItemConfig['icon'], React.ComponentType<{ className?: 
   Plane,
   Bell,
   User,
+  FileText,
 };
 
 export function Sidebar() {
@@ -116,7 +122,7 @@ export function Sidebar() {
   const groups: NavItemConfig['group'][] = ['principal', 'recompensas', 'negocio', 'cuenta'];
 
   const getBadgeCount = (itemRoute: string) => {
-    if (itemRoute === 'negocio-comunicaciones') return unreadCommunicationsCount;
+    if (itemRoute === 'comunicaciones') return unreadCommunicationsCount;
     if (itemRoute === 'catalogo') return activeCartCount;
     return 0;
   };

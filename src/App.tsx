@@ -14,7 +14,6 @@ import {
 } from './components/PointsExtrasView';
 import {
   BusinessBenefitsView,
-  BusinessClientsView,
   BusinessClubView,
   BusinessCommunicationsView,
   BusinessDashboardView,
@@ -23,6 +22,7 @@ import {
   BusinessTripsView,
   BusinessWarrantiesReadOnlyView,
 } from './components/BusinessView';
+import { DistributorClientsView } from './components/DistributorClientsView';
 import { AccountView } from './components/AccountView';
 import { DemoTour } from './components/DemoTour';
 import { ToastStack } from './components/ToastStack';
@@ -43,9 +43,11 @@ function AppShell() {
     switch (route) {
       case 'inicio':
         return <HomePoints />;
-      case 'garantias':
+      case 'activar':
+      case 'mantenimiento':
         return <WarrantiesView />;
       case 'catalogo':
+      case 'canjes':
         return <CatalogView />;
       case 'puntos':
         return <PointsHistoryView />;
@@ -53,26 +55,28 @@ function AppShell() {
         return <AcceleratorsView />;
       case 'capacitaciones':
         return <TrainingsView />;
-      case 'negocio-resumen':
+      case 'resumen':
         return <BusinessSummaryView />;
-      case 'negocio-tablero':
+      case 'tablero':
         return <BusinessDashboardView />;
-      case 'negocio-garantias':
+      case 'garantias':
         return <BusinessWarrantiesReadOnlyView />;
-      case 'negocio-club':
+      case 'club':
         return <BusinessClubView />;
-      case 'negocio-beneficios':
+      case 'beneficios':
         return <BusinessBenefitsView />;
-      case 'negocio-equipo':
+      case 'equipo':
         return <BusinessTeamView />;
-      case 'negocio-clientes':
-        return <BusinessClientsView />;
-      case 'negocio-viajes':
+      case 'clientes':
+        return <DistributorClientsView />;
+      case 'viajes':
         return <BusinessTripsView />;
-      case 'negocio-comunicaciones':
+      case 'comunicaciones':
         return <BusinessCommunicationsView />;
       case 'perfil':
         return <AccountView />;
+      case 'terminos':
+        return <AccountView focusLegals />;
       default:
         return <HomePoints />;
     }
@@ -82,7 +86,6 @@ function AppShell() {
     <div className="min-h-screen w-full overflow-x-hidden bg-black text-white">
       <Sidebar />
 
-      {/* El sidebar expandido por hover se superpone al contenido sin desplazarlo; solo cuando se fija se reserva 264px */}
       <div
         className={`flex min-h-screen flex-col transition-none ${
           sidebarPinned ? 'lg:pl-[264px]' : 'lg:pl-[72px]'
@@ -96,7 +99,7 @@ function AppShell() {
       </div>
 
       <BottomNav />
-      <WhatsAppFab />
+      {route === 'inicio' && <WhatsAppFab />}
       <DemoTour />
       <ToastStack />
     </div>

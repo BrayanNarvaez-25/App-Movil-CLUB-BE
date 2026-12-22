@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Check, Copy, MessageCircle, X } from 'lucide-react';
+import { WHATSAPP_SUPPORT_CONFIG } from '../config/appConfig';
 import { useApp } from '../context/AppContext';
 
 export function WhatsAppFab() {
   const { user, notify } = useApp();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const supportNumber = '+593 99 000 0800';
+  const supportNumber = WHATSAPP_SUPPORT_CONFIG.phoneDisplay;
 
   const handleCopy = () => {
     try {
@@ -48,7 +49,7 @@ export function WhatsAppFab() {
                   Soporte por WhatsApp
                 </h2>
                 <p className="mt-1 text-[13px] text-[#878A8F]">
-                  Mesa de ayuda del Club de la Energía
+                  {WHATSAPP_SUPPORT_CONFIG.deskLabel}
                 </p>
               </div>
               <button
@@ -67,7 +68,7 @@ export function WhatsAppFab() {
                 {supportNumber}
               </p>
               <p className="mt-1 text-[12px] text-[#C7C9C8]">
-                Lunes a viernes · 08:30 a 18:00 (ECT)
+                {WHATSAPP_SUPPORT_CONFIG.schedule}
               </p>
             </div>
 

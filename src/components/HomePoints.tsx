@@ -135,7 +135,7 @@ export function HomePoints() {
               type="button"
               data-tour="btn-registrar-home"
               onClick={() => {
-                navigate('garantias');
+                navigate('activar');
                 setWarrantySubView('scanner');
               }}
               className="flex min-h-[54px] w-full items-center justify-between rounded-[8px] bg-[#EE3124] px-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#C9251A]"
@@ -150,7 +150,7 @@ export function HomePoints() {
             <button
               type="button"
               onClick={() => {
-                navigate('garantias');
+                navigate('mantenimiento');
                 setWarrantySubView('list');
               }}
               className="flex min-h-[52px] w-full items-center justify-between rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#1C1C20]"
@@ -233,7 +233,7 @@ export function HomePoints() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('negocio-resumen')}
+            onClick={() => navigate('resumen')}
             className="min-h-[44px] shrink-0 rounded-[8px] bg-[#FDB71A] px-4 text-[14px] font-semibold text-black hover:bg-[#e5a616]"
           >
             Ver resumen
