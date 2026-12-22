@@ -6,7 +6,7 @@
 | 1 | Acceso | `fix/fase-01-acceso` | `v0.2.0` | Completada |
 | 2 | Registro de garantía y puntos | `fix/fase-02-garantias` | `v0.3.0` | Completada |
 | 3 | Navegación y módulos por perfil | `fix/fase-03-navegacion` | `v0.4.0` | Completada |
-| 4 | Verificación de lo pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Pendiente |
+| 4 | Verificación de lo pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Completada |
 | 5 | Cierre y regresión | `chore/fase-05-cierre` | `v0.6.0` | Pendiente |
 
 ## Detalle por fase
@@ -44,3 +44,14 @@
 - [x] N6: Cabecera `"Segmento · Tipo · Nivel"` siempre visible tras el login para los 5 perfiles.
 - [x] N7: Dashboard de subdistribuidores en Mis clientes (Distribuidor) con KPIs, ranking, alerta >30 días, detalle y descarga CSV.
 - [x] Pruebas unitarias en `modulesConfig.test.ts` y `routeGuard.test.ts` en verde.
+
+### Fase 4 · Verificación de lo pendiente
+- [x] Beneficios de negocio: porcentaje de catálogo por nivel (40/60/80/100 %), beneficios asignados y estados (`Enviada`, `En evaluación`, `Aprobada`, `Entregada`, `Rechazada`).
+- [x] Viajes: requisitos (meta anual y 80 % registro), avance, estados de postulación (`Postulada`, `En revisión`, `Confirmada`) y alcance de red para Distribuidor.
+- [x] Mi equipo: traslado de sucursal y baja de dependientes sin exponer/alterar puntos y conservando registros.
+- [x] Tablero y Garantías: filtro de fechas y descarga CSV y Excel (`.xls`) del propio negocio.
+- [x] Eliminar cuenta: confirmación explícita (`ELIMINAR`), anonimización de garantías y textos legales versionados (Reglamento v2.1 y LOPDP v1.4).
+- [x] Mis canjes y Catálogo: línea de tiempo, número de guía y rastreo, error de catálogo con `Reintentar`, idempotencia en canje, devolución de puntos por error y búsqueda tolerante a errores de tipeo.
+- [x] Centro de notificaciones (bienvenida, acreditación de puntos, estado de pedidos) en la cabecera.
+- [x] Bloqueo tras 3 intentos fallidos y recuperación de clave únicamente por correo electrónico.
+- [x] Áreas táctiles de 44 px y control de desbordamiento horizontal verificados.

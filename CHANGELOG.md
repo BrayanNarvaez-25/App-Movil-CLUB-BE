@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-22
+
+### Agregado
+- Centro de notificaciones en la cabecera con alertas de bienvenida, acreditación de puntos y cambios de estado de pedidos.
+- Exportación Excel (`.xls`) además de CSV en Tablero y Garantías de solo lectura.
+- Acciones en Mi equipo para trasladar de sucursal y dar de baja conservando registros históricos.
+- Sección de beneficios asignados, estado `Rechazada` en solicitudes y estados `Postulada`, `En revisión` y `Confirmada` en Viajes.
+- Número de guía y enlace de rastreo en Mis canjes, estado de error con `Reintentar`, idempotencia en checkout y devolución de puntos ante error.
+- Búsqueda tolerante a errores de tipeo en el catálogo (`src/utils/fuzzySearch.ts`).
+- Bloqueo temporal tras 3 intentos fallidos de login, recuperación de clave únicamente por correo electrónico, textos legales versionados y confirmación explícita con anonimización al eliminar cuenta.
+
 ## [0.4.0] - 2026-12-22
 
 ### Agregado
