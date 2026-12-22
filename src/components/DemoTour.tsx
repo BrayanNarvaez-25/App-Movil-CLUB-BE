@@ -105,10 +105,17 @@ const DISTRIBUIDOR_STEPS: TourStep[] = [
   },
   {
     id: 'dis-5',
-    title: 'Beneficios del Club',
-    body: 'Solicita branding, pauta o material POP al mantener al menos 80 % de registro.',
+    title: 'Mi plan de beneficios',
+    body: 'Consulta tu monto mensual asignado, lo ejecutado, tu saldo y el historial por periodo.',
     route: 'beneficios',
     target: 'biz-beneficios',
+  },
+  {
+    id: 'dis-5b',
+    title: 'Metas y ejecución por local',
+    body: 'Visualiza cuánto ganas en cada nivel y revisa las acciones ejecutadas por local.',
+    route: 'beneficios',
+    target: 'biz-beneficios-metas',
   },
   {
     id: 'dis-6',
@@ -135,7 +142,14 @@ function getStepsForRole(role: UserRole): TourStep[] {
     return DISTRIBUIDOR_STEPS.filter((s) => canAccessRoute(role, s.route));
   }
   // Detallista reutiliza pasos combinados de los módulos habilitados
-  const combined = [...DEPENDIENTE_STEPS.slice(0, 7), ...DISTRIBUIDOR_STEPS.slice(0, 3), DISTRIBUIDOR_STEPS[5], DISTRIBUIDOR_STEPS[6]];
+  const combined = [
+    ...DEPENDIENTE_STEPS.slice(0, 7),
+    ...DISTRIBUIDOR_STEPS.slice(0, 3),
+    DISTRIBUIDOR_STEPS[4],
+    DISTRIBUIDOR_STEPS[5],
+    DISTRIBUIDOR_STEPS[6],
+    DISTRIBUIDOR_STEPS[7],
+  ];
   return combined.filter((s) => canAccessRoute(role, s.route));
 }
 
