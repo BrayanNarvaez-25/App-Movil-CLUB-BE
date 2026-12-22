@@ -21,6 +21,7 @@ import {
   calculateBusinessLevel,
 } from '../data/seedData';
 import type { BenefitCategory } from '../types';
+import { buildSpreadsheetXml, downloadTextFile } from '../utils/exportUtils';
 
 function fmt(n: number) {
   return n.toLocaleString('es-EC');
@@ -284,29 +285,37 @@ export function BusinessDashboardView() {
   const maxMonthly = Math.max(...business.monthlySeries.map((m) => m.purchased), 1);
 
   const handleDownloadCsv = () => {
-    const rows = [
-      ['Sucursal', 'Ciudad', 'Compradas', 'Registradas', 'Porcentaje Registro', 'Registros Mes', 'Personal Activo'],
-      ...visibleBranches.map((b) => [
-        b.name,
-        b.city,
-        String(b.purchasedUnits),
-        String(b.registeredUnits),
-        `${getRegistrationPct(b.registeredUnits, b.purchasedUnits)}%`,
-        String(b.monthlyRegistered),
-        String(b.activeStaff),
-      ]),
-    ];
-    const csv = rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'tablero-club-energia-2026.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    notify('Reporte CSV descargado.', 'success');
+    const headers = ['Sucursal', 'Ciudad', 'Compradas', 'Registradas', 'Porcentaje Registro', 'Registros Mes', 'Personal Activo'];
+    const dataRows = visibleBranches.map((b) => [
+      b.name,
+      b.city,
+      String(b.purchasedUnits),
+      String(b.registeredUnits),
+      `${getRegistrationPct(b.registeredUnits, b.purchasedUnits)}%`,
+      String(b.monthlyRegistered),
+      String(b.activeStaff),
+    ]);
+    const csv = [headers, ...dataRows]
+      .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    downloadTextFile(csv, 'tablero-club-energia-2026.csv', 'text/csv;charset=utf-8;');
+    notify('Reporte CSV de tu negocio descargado.', 'success');
+  };
+
+  const handleDownloadExcel = () => {
+    const headers = ['Sucursal', 'Ciudad', 'Compradas', 'Registradas', 'Porcentaje Registro', 'Registros Mes', 'Personal Activo'];
+    const dataRows = visibleBranches.map((b) => [
+      b.name,
+      b.city,
+      b.purchasedUnits,
+      b.registeredUnits,
+      `${getRegistrationPct(b.registeredUnits, b.purchasedUnits)}%`,
+      b.monthlyRegistered,
+      b.activeStaff,
+    ]);
+    const xml = buildSpreadsheetXml(headers, dataRows);
+    downloadTextFile(xml, 'tablero-club-energia-2026.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    notify('Reporte Excel de tu negocio descargado.', 'success');
   };
 
   return (
@@ -315,18 +324,28 @@ export function BusinessDashboardView() {
         <div>
           <h2 className="font-display text-[28px] font-extrabold text-white">Tablero comercial</h2>
           <p className="text-[13px] text-[#878A8F]">
-            Registros por sucursal, dependiente y evolución mensual compradas vs. registradas.
+            Registros de tu negocio por sucursal, dependiente y evolución mensual compradas vs. registradas.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleDownloadCsv}
-          className="flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#FDB71A] px-4 text-[14px] font-semibold text-black hover:bg-[#e5a616]"
-        >
-          <Download className="h-4 w-4" strokeWidth={1.75} />
-          <span>Descargar CSV</span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCsv}
+            className="flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#FDB71A] px-4 text-[14px] font-semibold text-black hover:bg-[#e5a616]"
+          >
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+            <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            className="flex min-h-[44px] items-center gap-2 rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-4 text-[14px] font-semibold text-white hover:border-[#FDB71A]"
+          >
+            <Download className="h-4 w-4 text-[#FDB71A]" strokeWidth={1.75} />
+            <span>Excel</span>
+          </button>
+        </div>
       </div>
 
       {/* Filtro por sucursal */}
@@ -467,13 +486,46 @@ export function BusinessWarrantiesReadOnlyView() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-display text-[28px] font-extrabold text-white">
-          Garantías registradas (solo lectura)
-        </h2>
-        <p className="text-[13px] text-[#878A8F]">
-          Consulta histórica filtrable por rango de fechas.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[28px] font-extrabold text-white">
+            Garantías registradas (solo lectura)
+          </h2>
+          <p className="text-[13px] text-[#878A8F]">
+            Consulta histórica de tu negocio filtrable por rango de fechas.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const headers = ['Fecha', 'Serie', 'Tipo', 'Placa', 'Sucursal', 'Registrado por'];
+              const rows = filtered.map((w) => [w.activationDate, w.serial, w.batteryType, w.plate, w.branch, w.registeredBy]);
+              const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+              downloadTextFile(csv, 'garantias-negocio-2026.csv', 'text/csv;charset=utf-8;');
+            }}
+            className="flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#FDB71A] px-4 text-[14px] font-semibold text-black hover:bg-[#e5a616]"
+          >
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+            <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const headers = ['Fecha', 'Serie', 'Tipo', 'Placa', 'Sucursal', 'Registrado por'];
+              const rows = filtered.map((w) => [w.activationDate, w.serial, w.batteryType, w.plate, w.branch, w.registeredBy]);
+              downloadTextFile(
+                buildSpreadsheetXml(headers, rows),
+                'garantias-negocio-2026.xls',
+                'application/vnd.ms-excel;charset=utf-8;'
+              );
+            }}
+            className="flex min-h-[44px] items-center gap-2 rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-4 text-[14px] font-semibold text-white hover:border-[#FDB71A]"
+          >
+            <Download className="h-4 w-4 text-[#FDB71A]" strokeWidth={1.75} />
+            <span>Excel</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-4 sm:grid-cols-2">
@@ -607,7 +659,12 @@ export function BusinessClubView() {
 export function BusinessBenefitsView() {
   const { business, requestBenefit } = useApp();
   const pct = getRegistrationPct(business.annualRegisteredUnits, business.annualPurchasedUnits);
+  const levelInfo = calculateBusinessLevel(business.annualRegisteredUnits, pct);
+  const catalogPct = levelInfo.current?.benefitsCatalogPct ?? 40;
   const canRequest = pct >= 80;
+  const assignedBenefits = business.benefitRequests.filter(
+    (r) => r.status === 'Aprobada' || r.status === 'Entregada'
+  );
 
   const [catFilter, setCatFilter] = useState<BenefitCategory | 'Todas'>('Todas');
   const [selectedBenefitId, setSelectedBenefitId] = useState<string | null>(null);
@@ -642,10 +699,27 @@ export function BusinessBenefitsView() {
       <div>
         <h2 className="font-display text-[28px] font-extrabold text-white">Beneficios del Club</h2>
         <p className="text-[13px] text-[#878A8F]">
-          Solicitar beneficios requiere al menos 80 % de registro QR. Actual:{' '}
-          <span className="font-semibold text-[#FDB71A] tabular-nums">{pct}%</span>.
+          Nivel {levelInfo.current?.name ?? 'Inicial'}: acceso al{' '}
+          <span className="font-semibold text-white tabular-nums">{catalogPct} %</span> del catálogo. Solicitar requiere al menos 80 % de registro QR (actual:{' '}
+          <span className="font-semibold text-[#FDB71A] tabular-nums">{pct}%</span>).
         </p>
       </div>
+
+      {assignedBenefits.length > 0 && (
+        <section className="rounded-[14px] border border-[#15803D]/50 bg-[#15803D]/10 p-4">
+          <h3 className="font-display text-[20px] font-bold text-white">Beneficios asignados</h3>
+          <div className="mt-2 space-y-2">
+            {assignedBenefits.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                <span className="font-semibold text-white">
+                  {item.benefitName} · <span className="font-normal text-[#C7C9C8]">{item.branch}</span>
+                </span>
+                <span className="font-semibold text-[#4ADE80]">{item.status}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {(['Todas', 'Branding local', 'Pauta digital', 'Material POP'] as const).map((cat) => (
@@ -765,7 +839,17 @@ export function BusinessBenefitsView() {
                   {req.category} · {req.branch} · {req.date}
                 </p>
               </div>
-              <span className="font-semibold text-[#FDB71A]">{req.status}</span>
+              <span
+                className={`font-semibold ${
+                  req.status === 'Rechazada'
+                    ? 'text-[#FCA5A5]'
+                    : req.status === 'Entregada' || req.status === 'Aprobada'
+                      ? 'text-[#4ADE80]'
+                      : 'text-[#FDB71A]'
+                }`}
+              >
+                {req.status}
+              </span>
             </div>
           ))}
         </div>
@@ -774,9 +858,16 @@ export function BusinessBenefitsView() {
   );
 }
 
-// 6. Mi equipo (distribuidor)
+// 6. Mi equipo (distribuidor y mayorista)
 export function BusinessTeamView() {
-  const { business, user, inviteStaffMember, notify } = useApp();
+  const {
+    business,
+    user,
+    inviteStaffMember,
+    moveStaffBranch,
+    deactivateStaffMember,
+    notify,
+  } = useApp();
   const [copied, setCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [name, setName] = useState('');
@@ -894,7 +985,11 @@ export function BusinessTeamView() {
               </div>
               <span
                 className={`text-[12px] font-semibold ${
-                  m.status === 'Activo' ? 'text-[#4ADE80]' : 'text-[#FDB71A]'
+                  m.status === 'Activo'
+                    ? 'text-[#4ADE80]'
+                    : m.status === 'Inactivo'
+                      ? 'text-[#878A8F]'
+                      : 'text-[#FDB71A]'
                 }`}
               >
                 {m.status}
@@ -904,6 +999,29 @@ export function BusinessTeamView() {
               <span>Activaciones mes: {m.activationsMonth}</span>
               <span>Mantenimientos: {m.maintenancesMonth}</span>
             </div>
+            {m.status !== 'Inactivo' && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#2A2A2F] pt-3">
+                <select
+                  aria-label={`Sucursal de ${m.name}`}
+                  value={m.branch}
+                  onChange={(e) => moveStaffBranch(m.id, e.target.value)}
+                  className="min-h-[44px] flex-1 rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-2.5 text-[13px] text-white"
+                >
+                  {business.branches.map((b) => (
+                    <option key={b.id} value={b.name}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => deactivateStaffMember(m.id)}
+                  className="min-h-[44px] rounded-[8px] border border-[#B91C1C]/50 bg-[#B91C1C]/10 px-3 text-[12px] font-semibold text-[#FCA5A5] hover:bg-[#B91C1C]/20"
+                >
+                  Dar de baja
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -985,24 +1103,31 @@ export function BusinessClientsView() {
 
 // 8. Viajes
 export function BusinessTripsView() {
-  const { business, applyToTrip } = useApp();
+  const { user, business, applyToTrip, advanceTripStatus } = useApp();
   const unitsOverBase = Math.max(0, business.annualRegisteredUnits - 2200);
+  const registrationPct = getRegistrationPct(
+    business.annualRegisteredUnits,
+    business.annualPurchasedUnits
+  );
 
   return (
     <div className="space-y-5" data-tour="biz-viajes">
       <div>
         <h2 className="font-display text-[28px] font-extrabold text-white">Viajes del Club</h2>
         <p className="text-[13px] text-[#878A8F]">
-          Unidades acumuladas por encima de la meta anual base:{' '}
-          <span className="font-bold text-[#FDB71A] tabular-nums">+{fmt(unitsOverBase)} unidades</span>.
+          Unidades sobre meta anual:{' '}
+          <span className="font-bold text-[#FDB71A] tabular-nums">+{fmt(unitsOverBase)}</span> · Registro QR:{' '}
+          <span className="font-bold text-white tabular-nums">{registrationPct}%</span> (mínimo 80 %).
+          {user.role === 'distribuidor' && ' Alcance: solo tu red de subdistribuidores.'}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {TRAVEL_DESTINATIONS.map((trip) => {
           const applied = business.appliedTripIds.includes(trip.id);
+          const tripStatus = business.tripStatuses?.[trip.id] ?? (applied ? 'Postulada' : null);
           const pct = Math.min(100, Math.round((unitsOverBase / trip.unitsOverTarget) * 100));
-          const metTarget = unitsOverBase >= trip.unitsOverTarget;
+          const metTarget = unitsOverBase >= trip.unitsOverTarget && registrationPct >= 80;
 
           return (
             <article
@@ -1050,19 +1175,31 @@ export function BusinessTripsView() {
                 ))}
               </div>
 
-              <button
-                type="button"
-                disabled={applied}
-                onClick={() => applyToTrip(trip.id, trip.name)}
-                className="mt-5 min-h-[46px] w-full rounded-[8px] bg-[#EE3124] px-5 text-[15px] font-semibold text-white hover:bg-[#C9251A] disabled:bg-[#15803D] disabled:opacity-100"
-                style={{ marginTop: 'auto' }}
-              >
-                {applied
-                  ? 'Postulación enviada'
-                  : metTarget
-                    ? 'Postular ahora'
-                    : 'Registrar interés / Postular'}
-              </button>
+              {applied && tripStatus ? (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#15803D]/50 bg-[#15803D]/15 px-4 py-3" style={{ marginTop: 'auto' }}>
+                  <span className="text-[13px] font-semibold text-[#4ADE80]">
+                    Estado: {tripStatus}
+                  </span>
+                  {tripStatus !== 'Confirmada' && (
+                    <button
+                      type="button"
+                      onClick={() => advanceTripStatus(trip.id)}
+                      className="min-h-[36px] rounded-[6px] border border-[#2A2A2F] bg-[#121214] px-3 text-[12px] font-semibold text-white hover:border-[#FDB71A]"
+                    >
+                      Avanzar estado (demo)
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => applyToTrip(trip.id, trip.name)}
+                  className="mt-5 min-h-[46px] w-full rounded-[8px] bg-[#EE3124] px-5 text-[15px] font-semibold text-white hover:bg-[#C9251A]"
+                  style={{ marginTop: 'auto' }}
+                >
+                  {metTarget ? 'Postular ahora' : 'Registrar interés / Postular'}
+                </button>
+              )}
             </article>
           );
         })}

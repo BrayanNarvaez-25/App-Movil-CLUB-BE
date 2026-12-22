@@ -190,6 +190,9 @@ export interface RedemptionOrder {
     cedula: string;
     phone: string;
   };
+  trackingCode?: string;
+  trackingUrl?: string;
+  refunded?: boolean;
   survey?: RedemptionSurvey;
 }
 
@@ -263,7 +266,7 @@ export interface BusinessStaffMember {
   roleTitle: string;
   activationsMonth: number;
   maintenancesMonth: number;
-  status: 'Activo' | 'Pendiente';
+  status: 'Activo' | 'Pendiente' | 'Inactivo';
 }
 
 export interface MonthlyMetricPoint {
@@ -273,7 +276,23 @@ export interface MonthlyMetricPoint {
 }
 
 export type BenefitCategory = 'Branding local' | 'Pauta digital' | 'Material POP';
-export type BenefitRequestStatus = 'Enviada' | 'En evaluación' | 'Aprobada' | 'Entregada';
+export type BenefitRequestStatus =
+  | 'Enviada'
+  | 'En evaluación'
+  | 'Aprobada'
+  | 'Entregada'
+  | 'Rechazada';
+
+export type TripApplicationStatus = 'Postulada' | 'En revisión' | 'Confirmada';
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  category: 'bienvenida' | 'puntos' | 'pedido';
+  read: boolean;
+}
 
 export interface BenefitItem {
   id: string;
@@ -355,6 +374,7 @@ export interface BusinessSnapshot {
   monthlySeries: MonthlyMetricPoint[];
   benefitRequests: BenefitRequest[];
   appliedTripIds: string[];
+  tripStatuses?: Record<string, TripApplicationStatus>;
   clientAlerts: ClientPlateAlert[];
   communications: CommunicationItem[];
 }

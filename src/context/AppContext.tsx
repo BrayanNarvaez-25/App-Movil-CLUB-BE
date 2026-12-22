@@ -24,6 +24,7 @@ import {
 import type {
   AccessStep,
   Accelerator,
+  AppNotification,
   AppRoute,
   BatteryType,
   BenefitCategory,
@@ -35,6 +36,7 @@ import type {
   RedemptionSurvey,
   ToastNotice,
   TrainingProgress,
+  TripApplicationStatus,
   UserAddress,
   UserProfile,
   UserRole,
@@ -54,8 +56,20 @@ interface PersistedState {
   cart: CartItem[];
   trainingProgress: Record<string, TrainingProgress>;
   business: BusinessSnapshot;
+  notifications: AppNotification[];
   tourInvitedRoles: UserRole[];
 }
+
+const INITIAL_NOTIFICATIONS: AppNotification[] = [
+  {
+    id: 'not-welcome',
+    title: 'Bienvenido al Club de la Energía',
+    body: 'Registra garantías por QR, revisa tu categoría y accede a tus beneficios.',
+    date: '2026-12-21',
+    category: 'bienvenida',
+    read: false,
+  },
+];
 
 function getDefaultState(): PersistedState {
   return {
@@ -77,6 +91,7 @@ function getDefaultState(): PersistedState {
       },
     },
     business: JSON.parse(JSON.stringify(INITIAL_BUSINESS)) as BusinessSnapshot,
+    notifications: INITIAL_NOTIFICATIONS.map((n) => ({ ...n })),
     tourInvitedRoles: [],
   };
 }
@@ -148,6 +163,9 @@ interface AppContextValue {
   trainingProgress: Record<string, TrainingProgress>;
   business: BusinessSnapshot;
   pointsSummary: PointsSummary;
+  notifications: AppNotification[];
+  unreadNotificationsCount: number;
+  markAllNotificationsRead: () => void;
   unreadCommunicationsCount: number;
   activeCartCount: number;
 
@@ -202,6 +220,7 @@ interface AppContextValue {
   }) => RedemptionOrder | null;
   submitOrderSurvey: (orderId: string, survey: Omit<RedemptionSurvey, 'submittedAt'>) => void;
   advanceOrderStatus: (orderId: string) => void;
+  refundOrder: (orderId: string) => void;
 
   // Capacitaciones
   markVideoWatched: (moduleId: string) => void;
@@ -216,8 +235,11 @@ interface AppContextValue {
     notes: string;
   }) => boolean;
   applyToTrip: (tripId: string, tripName: string) => void;
+  advanceTripStatus: (tripId: string) => void;
   toggleCommunicationRead: (commId: string) => void;
   inviteStaffMember: (name: string, branch: string, roleTitle: string) => void;
+  moveStaffBranch: (staffId: string, nextBranch: string) => void;
+  deactivateStaffMember: (staffId: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -240,6 +262,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isTourActive, setIsTourActive] = useState(false);
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
   const inFlightSerialsRef = useRef<Set<string>>(new Set());
+  const checkoutInFlightRef = useRef(false);
 
   // Persistencia segura en localStorage
   useEffect(() => {
@@ -379,6 +402,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => state.business.communications.filter((c) => !c.read).length,
     [state.business.communications]
   );
+
+  const unreadNotificationsCount = useMemo(
+    () => (state.notifications ?? []).filter((n) => !n.read).length,
+    [state.notifications]
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      notifications: (prev.notifications ?? []).map((n) => ({ ...n, read: true })),
+    }));
+  }, []);
 
   const activeCartCount = useMemo(
     () => state.cart.reduce((sum, item) => sum + item.quantity, 0),
@@ -540,6 +575,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       isAuthenticated: false,
       accessStep: 'cuenta-eliminada',
+      warranties: prev.warranties.map((w) =>
+        w.registeredBy === prev.user.fullName
+          ? { ...w, registeredBy: 'Usuario anónimo' }
+          : w
+      ),
     }));
   }, []);
 
@@ -679,6 +719,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           warranties: [newWarranty, ...prev.warranties],
           movements: movement ? [movement, ...prev.movements] : prev.movements,
+          notifications:
+            earnsPoints && pointsAwarded > 0
+              ? [
+                  {
+                    id: `not-${Date.now()}`,
+                    title: `+${pointsAwarded} puntos acreditados`,
+                    body: `Activación QR ${payload.batteryType} (${serialKey}).`,
+                    date: today,
+                    category: 'puntos',
+                    read: false,
+                  },
+                  ...(prev.notifications ?? []),
+                ]
+              : prev.notifications ?? [],
           business: {
             ...prev.business,
             annualRegisteredUnits: prev.business.annualRegisteredUnits + 1,
@@ -791,6 +845,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addressId: string;
       thirdParty?: { name: string; cedula: string; phone: string };
     }): RedemptionOrder | null => {
+      if (checkoutInFlightRef.current) {
+        return null;
+      }
       const address = state.user.addresses.find((a) => a.id === payload.addressId);
       if (!address) {
         notify('Selecciona o agrega una dirección de entrega.', 'error');
@@ -814,8 +871,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
 
+      checkoutInFlightRef.current = true;
+      window.setTimeout(() => {
+        checkoutInFlightRef.current = false;
+      }, 500);
+
       const seq = String(415 + state.orders.length).padStart(4, '0');
       const orderNumber = `ORD-BE-2026-${seq}`;
+      const trackingCode = `EC-SRV-${904800 + state.orders.length}`;
       const today = '2026-12-21';
 
       const newOrder: RedemptionOrder = {
@@ -825,6 +888,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         estimatedBusinessDays: 20,
         status: 'Recibido',
         totalPoints,
+        trackingCode,
+        trackingUrl: `https://rastreo.bateriasecuador.ec/guia/${trackingCode}`,
         items: resolvedItems.map((entry) => ({
           productId: entry.product.id,
           name: entry.product.name,
@@ -853,6 +918,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         orders: [newOrder, ...prev.orders],
         movements: [movement, ...prev.movements],
+        notifications: [
+          {
+            id: `not-${Date.now()}`,
+            title: `Pedido ${orderNumber} recibido`,
+            body: `Guía asignada: ${trackingCode}. Entrega estimada en 20 días hábiles.`,
+            date: today,
+            category: 'pedido',
+            read: false,
+          },
+          ...(prev.notifications ?? []),
+        ],
         cart: [],
       }));
       notify(`Orden ${orderNumber} confirmada.`, 'success');
@@ -877,15 +953,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const advanceOrderStatus = useCallback(
     (orderId: string) => {
       const flow: OrderStatus[] = ['Recibido', 'En preparación', 'En camino', 'Entregado'];
-      setState((prev) => ({
-        ...prev,
-        orders: prev.orders.map((o) => {
-          if (o.id !== orderId) return o;
-          const nextIdx = Math.min(flow.length - 1, flow.indexOf(o.status) + 1);
-          return { ...o, status: flow[nextIdx] };
-        }),
-      }));
+      setState((prev) => {
+        const target = prev.orders.find((o) => o.id === orderId);
+        if (!target) return prev;
+        const nextIdx = Math.min(flow.length - 1, flow.indexOf(target.status) + 1);
+        const nextStatus = flow[nextIdx];
+        return {
+          ...prev,
+          orders: prev.orders.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)),
+          notifications: [
+            {
+              id: `not-${Date.now()}`,
+              title: `Pedido ${target.orderNumber}: ${nextStatus}`,
+              body: `El estado de tu canje se actualizó a ${nextStatus}.`,
+              date: '2026-12-21',
+              category: 'pedido',
+              read: false,
+            },
+            ...(prev.notifications ?? []),
+          ],
+        };
+      });
       notify('Estado de entrega actualizado.', 'info');
+    },
+    [notify]
+  );
+
+  const refundOrder = useCallback(
+    (orderId: string) => {
+      setState((prev) => {
+        const target = prev.orders.find((o) => o.id === orderId);
+        if (!target || target.refunded) return prev;
+        return {
+          ...prev,
+          orders: prev.orders.map((o) => (o.id === orderId ? { ...o, refunded: true } : o)),
+          movements: [
+            {
+              id: `mov-${Date.now()}`,
+              date: '2026-12-21',
+              type: 'bonus',
+              description: `Devolución por error en canje ${target.orderNumber}`,
+              reference: target.orderNumber,
+              points: target.totalPoints,
+            },
+            ...prev.movements,
+          ],
+          notifications: [
+            {
+              id: `not-${Date.now()}`,
+              title: `Puntos devueltos (${target.orderNumber})`,
+              body: `Se acreditaron +${target.totalPoints} puntos por anulación de canje.`,
+              date: '2026-12-21',
+              category: 'pedido',
+              read: false,
+            },
+            ...(prev.notifications ?? []),
+          ],
+        };
+      });
+      notify('Canje anulado y puntos devueltos al saldo.', 'success');
     },
     [notify]
   );
@@ -1000,10 +1126,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           business: {
             ...prev.business,
             appliedTripIds: [...prev.business.appliedTripIds, tripId],
+            tripStatuses: {
+              ...(prev.business.tripStatuses ?? {}),
+              [tripId]: 'Postulada',
+            },
           },
         };
       });
       notify(`Postulación registrada para ${tripName}.`, 'success');
+    },
+    [notify]
+  );
+
+  const advanceTripStatus = useCallback(
+    (tripId: string) => {
+      const flow: TripApplicationStatus[] = ['Postulada', 'En revisión', 'Confirmada'];
+      setState((prev) => {
+        const current = prev.business.tripStatuses?.[tripId] ?? 'Postulada';
+        const next = flow[Math.min(flow.length - 1, flow.indexOf(current) + 1)];
+        return {
+          ...prev,
+          business: {
+            ...prev.business,
+            tripStatuses: {
+              ...(prev.business.tripStatuses ?? {}),
+              [tripId]: next,
+            },
+          },
+        };
+      });
+      notify('Estado de postulación de viaje actualizado.', 'info');
     },
     [notify]
   );
@@ -1045,6 +1197,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [notify]
   );
 
+  const moveStaffBranch = useCallback(
+    (staffId: string, nextBranch: string) => {
+      setState((prev) => ({
+        ...prev,
+        business: {
+          ...prev.business,
+          staff: prev.business.staff.map((m) =>
+            m.id === staffId ? { ...m, branch: nextBranch } : m
+          ),
+        },
+      }));
+      notify(`Dependiente trasladado a ${nextBranch}.`, 'success');
+    },
+    [notify]
+  );
+
+  const deactivateStaffMember = useCallback(
+    (staffId: string) => {
+      setState((prev) => ({
+        ...prev,
+        business: {
+          ...prev.business,
+          staff: prev.business.staff.map((m) =>
+            m.id === staffId ? { ...m, status: 'Inactivo' } : m
+          ),
+        },
+      }));
+      notify('Dependiente dado de baja. Sus registros históricos se conservan.', 'info');
+    },
+    [notify]
+  );
+
   const value: AppContextValue = {
     isAuthenticated: state.isAuthenticated,
     accessStep: state.accessStep,
@@ -1070,6 +1254,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     trainingProgress: state.trainingProgress,
     business: state.business,
     pointsSummary,
+    notifications: state.notifications ?? [],
+    unreadNotificationsCount,
+    markAllNotificationsRead,
     unreadCommunicationsCount,
     activeCartCount,
     showTourInvite,
@@ -1100,12 +1287,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     checkoutCart,
     submitOrderSurvey,
     advanceOrderStatus,
+    refundOrder,
     markVideoWatched,
     submitExam,
     requestBenefit,
     applyToTrip,
+    advanceTripStatus,
     toggleCommunicationRead,
     inviteStaffMember,
+    moveStaffBranch,
+    deactivateStaffMember,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
