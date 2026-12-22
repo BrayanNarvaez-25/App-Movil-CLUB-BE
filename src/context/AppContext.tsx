@@ -302,6 +302,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setRoute(target);
+      if (target === 'activar') {
+        setWarrantySubView('scanner');
+      } else if (target === 'mantenimiento') {
+        setWarrantySubView('list');
+      } else if (target === 'canjes') {
+        setCatalogSubView('orders');
+      } else if (target === 'catalogo') {
+        setCatalogSubView('home');
+      }
       if (window.location.hash !== `#/${target}`) {
         window.history.pushState(null, '', `/#/${target}`);
       }

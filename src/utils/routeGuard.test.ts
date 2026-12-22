@@ -7,21 +7,30 @@ import {
 
 describe('routeGuard', () => {
   it('parses valid module routes from hash or pathname', () => {
-    expect(parseRouteFromUrl('/', '#/negocio-tablero')).toBe('negocio-tablero');
-    expect(parseRouteFromUrl('/negocio-tablero', '')).toBe('negocio-tablero');
+    expect(parseRouteFromUrl('/', '#/tablero')).toBe('tablero');
+    expect(parseRouteFromUrl('/tablero', '')).toBe('tablero');
     expect(parseRouteFromUrl('/registro-subdistribuidor', '')).toBeNull();
     expect(hasUnknownModuleInUrl('/registro-subdistribuidor', '')).toBe(true);
   });
 
-  it('redirects dependiente attempting to open negocio-tablero via URL', () => {
-    const result = resolveAccessibleRoute('dependiente', 'negocio-tablero');
+  it('redirects dependiente attempting to open tablero via URL', () => {
+    const result = resolveAccessibleRoute('dependiente', 'tablero');
     expect(result.route).toBe('inicio');
     expect(result.redirected).toBe(true);
   });
 
-  it('allows distribuidor to open negocio-tablero via URL', () => {
-    const result = resolveAccessibleRoute('distribuidor', 'negocio-tablero');
-    expect(result.route).toBe('negocio-tablero');
-    expect(result.redirected).toBe(false);
+  it('allows distribuidor and mayorista to open tablero and equipo via URL', () => {
+    expect(resolveAccessibleRoute('distribuidor', 'tablero')).toEqual({
+      route: 'tablero',
+      redirected: false,
+    });
+    expect(resolveAccessibleRoute('mayorista', 'equipo')).toEqual({
+      route: 'equipo',
+      redirected: false,
+    });
+    expect(resolveAccessibleRoute('mayorista', 'clientes')).toEqual({
+      route: 'resumen',
+      redirected: true,
+    });
   });
 });

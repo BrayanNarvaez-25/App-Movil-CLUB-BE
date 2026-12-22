@@ -5,7 +5,7 @@
 | 0 | Reconocimiento y línea base | `chore/fase-00-reconocimiento` | `v0.1.0` | Completada |
 | 1 | Acceso | `fix/fase-01-acceso` | `v0.2.0` | Completada |
 | 2 | Registro de garantía y puntos | `fix/fase-02-garantias` | `v0.3.0` | Completada |
-| 3 | Navegación y módulos por perfil | `fix/fase-03-navegacion` | `v0.4.0` | Pendiente |
+| 3 | Navegación y módulos por perfil | `fix/fase-03-navegacion` | `v0.4.0` | Completada |
 | 4 | Verificación de lo pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Pendiente |
 | 5 | Cierre y regresión | `chore/fase-05-cierre` | `v0.6.0` | Pendiente |
 
@@ -34,3 +34,13 @@
 - [x] G5: Validación de kilometraje entero positivo y mayor o igual al último registro del vehículo.
 - [x] G6: Protección contra doble envío con botón deshabilitado y clave de idempotencia por serie.
 - [x] Pruebas unitarias de G1–G5 en `warrantyRules.test.ts` en verde.
+
+### Fase 3 · Navegación y módulos por perfil
+- [x] N1 y N8: Matriz exacta de 19 módulos centralizada en `src/config/modulesConfig.ts` y consumida por Sidebar, BottomNav y guarda de rutas.
+- [x] N2: Barra inferior móvil ajustada por perfil con botón Más abriendo el panel lateral.
+- [x] N3: Mantenimiento y reconocimiento habilitado como módulo propio (`mantenimiento`) accesible en un toque.
+- [x] N4: Panel lateral completo con `canjes`, `terminos` y accesos operativos en Resumen para Distribuidor y Mayorista.
+- [x] N5: Botón de WhatsApp visible únicamente en Inicio, con número centralizado en `src/config/appConfig.ts`.
+- [x] N6: Cabecera `"Segmento · Tipo · Nivel"` siempre visible tras el login para los 5 perfiles.
+- [x] N7: Dashboard de subdistribuidores en Mis clientes (Distribuidor) con KPIs, ranking, alerta >30 días, detalle y descarga CSV.
+- [x] Pruebas unitarias en `modulesConfig.test.ts` y `routeGuard.test.ts` en verde.

@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-22
+
+### Agregado
+- Configuración centralizada de los 19 módulos fijos en `src/config/modulesConfig.ts` y parámetros de soporte/segmentos en `src/config/appConfig.ts` (N1, N5, N8).
+- Módulo propio de Mantenimiento y reconocimiento (`mantenimiento`) y accesos directos en barra inferior y Resumen del negocio (N3, N4).
+- Cabecera permanente `"Segmento · Tipo · Nivel"` visible en todos los perfiles tras el login (N6).
+- Dashboard de subdistribuidores en Mis clientes (solo Distribuidor) con habilitados, activos, garantías del mes, ranking, alertas mayores a 30 días, detalle y exportación CSV (N7).
+
+### Cambiado
+- Barra inferior móvil ajustada por perfil con 4 módulos directos y botón Más (N2).
+- Botón flotante de WhatsApp visible únicamente en Inicio (N5).
+- Mayorista incorpora Mi equipo, Viajes y Comunicaciones; Detallista incorpora Comunicaciones (N1).
+
 ## [0.3.0] - 2026-12-22
 
 ### Agregado

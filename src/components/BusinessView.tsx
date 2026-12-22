@@ -153,7 +153,7 @@ export function BusinessSummaryView() {
             </span>
             <button
               type="button"
-              onClick={() => navigate('negocio-club')}
+              onClick={() => navigate('club')}
               className="flex min-h-[38px] items-center gap-1.5 rounded-[8px] bg-black px-3 text-[13px] font-semibold text-white"
             >
               <span>Ver metas</span>
@@ -161,6 +161,26 @@ export function BusinessSummaryView() {
             </button>
           </div>
         </section>
+      </div>
+
+      {/* Accesos rápidos operativos para registrar garantía o mantenimiento */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => navigate('activar')}
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-[8px] bg-[#EE3124] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#C9251A]"
+        >
+          <span>Registrar garantía (QR)</span>
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('mantenimiento')}
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-[8px] border border-[#2A2A2F] bg-[#121214] px-5 text-[15px] font-semibold text-white transition-colors hover:border-[#FDB71A]"
+        >
+          <span>Mantenimiento y reconocimiento</span>
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+        </button>
       </div>
 
       {/* Ranking por local + Garantías recientes */}
@@ -173,7 +193,7 @@ export function BusinessSummaryView() {
             <h3 className="font-display text-[22px] font-bold text-white">Ranking por local</h3>
             <button
               type="button"
-              onClick={() => navigate('negocio-tablero')}
+              onClick={() => navigate('tablero')}
               className="text-[13px] font-semibold text-[#FDB71A] hover:underline"
             >
               Abrir tablero
@@ -210,7 +230,7 @@ export function BusinessSummaryView() {
             <h3 className="font-display text-[22px] font-bold text-white">Garantías recientes</h3>
             <button
               type="button"
-              onClick={() => navigate('negocio-garantias')}
+              onClick={() => navigate('garantias')}
               className="text-[13px] font-semibold text-[#FDB71A] hover:underline"
             >
               Ver todas
