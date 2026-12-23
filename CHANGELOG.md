@@ -5,7 +5,7 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [0.11.0] - 2026-12-23
 
 ### Agregado
 - Catálogo de 29 beneficios con imagen, categoría, contenido del paquete y estado, siempre visible completo.
