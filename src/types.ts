@@ -275,7 +275,12 @@ export interface MonthlyMetricPoint {
   registered: number;
 }
 
-export type BenefitCategory = 'Branding local' | 'Pauta digital' | 'Material POP';
+export type BenefitCategory =
+  | 'Material POP'
+  | 'Activaciones de marca'
+  | 'Capacitación técnica'
+  | 'Pauta digital'
+  | 'Branding local';
 export type BenefitRequestStatus =
   | 'Enviada'
   | 'En evaluación'
@@ -294,19 +299,12 @@ export interface AppNotification {
   read: boolean;
 }
 
-export interface BenefitItem {
-  id: string;
-  category: BenefitCategory;
-  name: string;
-  description: string;
-  minLevel: BusinessLevel['id'];
-  deliveryEstimate: string;
-}
-
 export interface BenefitRequest {
   id: string;
   benefitId: string;
   benefitName: string;
+  clienteId?: string;
+  packages?: number;
   category: BenefitCategory;
   date: string;
   branch: string;
