@@ -5,6 +5,20 @@ Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.11.0] - 2026-12-23
+
+### Agregado
+- Catálogo de 29 beneficios con imagen, categoría, contenido del paquete y estado, siempre visible completo.
+- Solicitud por paquetes completos, con local de entrega y descuento de lo ya solicitado en el bimestre.
+- Avance de las dos metas del bimestre (100 % comercial y 80 % de activación) que habilitan los beneficios.
+
+### Cambiado
+- Beneficios se organiza en Elegir, Mi plan y Solicitudes; el plan, las metas de nivel y la ejecución se conservan en Mi plan.
+- Los pasos de Beneficios del recorrido demo describen la nueva pantalla.
+
+### Eliminado
+- `BusinessBenefitsView` y `BENEFIT_ITEMS`, sin uso y reemplazados por el nuevo catálogo.
+
 ## [0.10.0] - 2026-12-22
 
 ### Cambiado

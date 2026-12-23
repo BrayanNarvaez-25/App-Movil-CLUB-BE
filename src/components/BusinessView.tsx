@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bell,
@@ -6,7 +6,6 @@ import {
   Check,
   Copy,
   Download,
-  Gift,
   Plane,
   ShieldCheck,
   Trophy,
@@ -15,12 +14,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
-  BENEFIT_ITEMS,
   BUSINESS_LEVELS,
   TRAVEL_DESTINATIONS,
   calculateBusinessLevel,
 } from '../data/seedData';
-import type { BenefitCategory } from '../types';
 import { buildSpreadsheetXml, downloadTextFile } from '../utils/exportUtils';
 
 function fmt(n: number) {
@@ -651,209 +648,6 @@ export function BusinessClubView() {
           );
         })}
       </div>
-    </div>
-  );
-}
-
-// 5. Beneficios
-export function BusinessBenefitsView() {
-  const { business, requestBenefit } = useApp();
-  const pct = getRegistrationPct(business.annualRegisteredUnits, business.annualPurchasedUnits);
-  const levelInfo = calculateBusinessLevel(business.annualRegisteredUnits, pct);
-  const catalogPct = levelInfo.current?.benefitsCatalogPct ?? 40;
-  const canRequest = pct >= 80;
-  const assignedBenefits = business.benefitRequests.filter(
-    (r) => r.status === 'Aprobada' || r.status === 'Entregada'
-  );
-
-  const [catFilter, setCatFilter] = useState<BenefitCategory | 'Todas'>('Todas');
-  const [selectedBenefitId, setSelectedBenefitId] = useState<string | null>(null);
-  const [branch, setBranch] = useState(business.branches[0]?.name ?? 'Todas las sucursales');
-  const [notes, setNotes] = useState('');
-
-  const filtered =
-    catFilter === 'Todas'
-      ? BENEFIT_ITEMS
-      : BENEFIT_ITEMS.filter((b) => b.category === catFilter);
-
-  const selectedBenefit = BENEFIT_ITEMS.find((b) => b.id === selectedBenefitId);
-
-  const handleSubmitRequest = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedBenefit) return;
-    const ok = requestBenefit({
-      benefitId: selectedBenefit.id,
-      benefitName: selectedBenefit.name,
-      category: selectedBenefit.category,
-      branch,
-      notes: notes.trim() || 'Solicitud generada desde Club de la Energía.',
-    });
-    if (ok) {
-      setSelectedBenefitId(null);
-      setNotes('');
-    }
-  };
-
-  return (
-    <div className="space-y-5" data-tour="biz-beneficios">
-      <div>
-        <h2 className="font-display text-[28px] font-extrabold text-white">Beneficios del Club</h2>
-        <p className="text-[13px] text-[#878A8F]">
-          Nivel {levelInfo.current?.name ?? 'Inicial'}: acceso al{' '}
-          <span className="font-semibold text-white tabular-nums">{catalogPct} %</span> del catálogo. Solicitar requiere al menos 80 % de registro QR (actual:{' '}
-          <span className="font-semibold text-[#FDB71A] tabular-nums">{pct}%</span>).
-        </p>
-      </div>
-
-      {assignedBenefits.length > 0 && (
-        <section className="rounded-[14px] border border-[#15803D]/50 bg-[#15803D]/10 p-4">
-          <h3 className="font-display text-[20px] font-bold text-white">Beneficios asignados</h3>
-          <div className="mt-2 space-y-2">
-            {assignedBenefits.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                <span className="font-semibold text-white">
-                  {item.benefitName} · <span className="font-normal text-[#C7C9C8]">{item.branch}</span>
-                </span>
-                <span className="font-semibold text-[#4ADE80]">{item.status}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {(['Todas', 'Branding local', 'Pauta digital', 'Material POP'] as const).map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setCatFilter(cat)}
-            className={`min-h-[38px] rounded-[8px] border px-3 text-[13px] font-medium whitespace-nowrap ${
-              catFilter === cat
-                ? 'border-[#EE3124] bg-[#EE3124] text-white'
-                : 'border-[#2A2A2F] bg-[#121214] text-[#C7C9C8]'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((item) => (
-          <article
-            key={item.id}
-            className="flex flex-col rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-4"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <Gift className="h-5 w-5 text-[#FDB71A]" strokeWidth={1.75} />
-              <span className="text-[12px] font-medium text-[#878A8F] capitalize">
-                Desde {item.minLevel}
-              </span>
-            </div>
-            <p className="mt-2 text-[12px] font-semibold text-[#FDB71A]">{item.category}</p>
-            <h3 className="font-display mt-0.5 text-[22px] font-bold text-white">{item.name}</h3>
-            <p className="mt-1.5 text-[13px] text-[#C7C9C8]">{item.description}</p>
-            <p className="mt-2 text-[12px] text-[#878A8F]">Entrega: {item.deliveryEstimate}</p>
-            <button
-              type="button"
-              disabled={!canRequest}
-              onClick={() => setSelectedBenefitId(item.id)}
-              className="mt-4 min-h-[42px] w-full rounded-[8px] bg-[#EE3124] text-[14px] font-semibold text-white hover:bg-[#C9251A] disabled:opacity-40"
-              style={{ marginTop: 'auto' }}
-            >
-              Solicitar beneficio
-            </button>
-          </article>
-        ))}
-      </div>
-
-      {/* Modal de solicitud */}
-      {selectedBenefit && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setSelectedBenefitId(null)}
-        >
-          <form
-            onSubmit={handleSubmitRequest}
-            className="w-full max-w-md space-y-4 rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="font-display text-[24px] font-bold text-white">
-              Solicitar: {selectedBenefit.name}
-            </h3>
-            <div>
-              <label className="mb-1 block text-[13px] text-[#C7C9C8]">Sucursal destino</label>
-              <select
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                className="min-h-[44px] w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] px-3 text-[15px] text-white"
-              >
-                <option value="Todas las sucursales">Todas las sucursales</option>
-                {business.branches.map((b) => (
-                  <option key={b.id} value={b.name}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[13px] text-[#C7C9C8]">Notas adicionales</label>
-              <textarea
-                rows={3}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Detalles de ubicación o cantidad..."
-                className="w-full rounded-[8px] border border-[#2A2A2F] bg-[#1C1C20] p-3 text-[15px] text-white"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="min-h-[44px] flex-1 rounded-[8px] bg-[#EE3124] font-semibold text-white"
-              >
-                Enviar solicitud
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedBenefitId(null)}
-                className="min-h-[44px] rounded-[8px] border border-[#2A2A2F] px-4 text-[#C7C9C8]"
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Historial de solicitudes */}
-      <section className="rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-5">
-        <h3 className="font-display text-[22px] font-bold text-white">Mis solicitudes</h3>
-        <div className="mt-3 divide-y divide-[#2A2A2F]">
-          {business.benefitRequests.map((req) => (
-            <div key={req.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-[13px]">
-              <div>
-                <p className="font-semibold text-white">{req.benefitName}</p>
-                <p className="text-[12px] text-[#878A8F]">
-                  {req.category} · {req.branch} · {req.date}
-                </p>
-              </div>
-              <span
-                className={`font-semibold ${
-                  req.status === 'Rechazada'
-                    ? 'text-[#FCA5A5]'
-                    : req.status === 'Entregada' || req.status === 'Aprobada'
-                      ? 'text-[#4ADE80]'
-                      : 'text-[#FDB71A]'
-                }`}
-              >
-                {req.status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

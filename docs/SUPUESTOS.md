@@ -10,3 +10,9 @@
 
 4. **Línea base Git:** Se incluyó `package-lock.json` en `main` antes de crear el tag `baseline-prototipo` por confirmación del usuario, y se mantiene la rama `develop` sincronizada con `main` al cierre de cada fase, eliminando la rama temporal de la fase.
 5. **Ejecutor de pruebas:** Se adopta `vitest` por compatibilidad nativa con Vite 8 y TypeScript sin configuración pesada.
+
+## Supuestos de Beneficios elegibles
+
+6. **Metas de ejemplo:** el cumplimiento comercial es simulado por perfil (Distribuidor y Detallista 100 %, Mayorista 92 %) para mostrar el estado habilitado y el bloqueado.
+7. **Branding local:** se muestra en la lista pero no se solicita desde la app; lo coordina Baterías Ecuador.
+8. **Paquetes por bimestre:** se usa el plan de ejemplo de la maqueta según el nivel de cada perfil demo (Oro, Plata y Bronce).

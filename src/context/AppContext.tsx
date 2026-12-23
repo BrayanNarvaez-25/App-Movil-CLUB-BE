@@ -231,6 +231,8 @@ interface AppContextValue {
     benefitId: string;
     benefitName: string;
     category: BenefitCategory;
+    clienteId: string;
+    packages: number;
     branch: string;
     notes: string;
   }) => boolean;
@@ -1082,6 +1084,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       benefitId: string;
       benefitName: string;
       category: BenefitCategory;
+      clienteId: string;
+      packages: number;
       branch: string;
       notes: string;
     }) => {
@@ -1101,6 +1105,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               id: `req-${Date.now()}`,
               benefitId: payload.benefitId,
               benefitName: payload.benefitName,
+              clienteId: payload.clienteId,
+              packages: payload.packages,
               category: payload.category,
               date: '2026-12-21',
               branch: payload.branch,

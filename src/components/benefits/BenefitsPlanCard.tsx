@@ -30,7 +30,6 @@ export function BenefitsPlanCard({
 
   return (
     <section
-      data-tour="biz-beneficios"
       className="flex flex-col rounded-[14px] border border-[#2A2A2F] bg-[#121214] p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">

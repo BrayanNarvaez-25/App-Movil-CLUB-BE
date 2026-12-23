@@ -1,7 +1,6 @@
 import type {
   Accelerator,
   BatterySpec,
-  BenefitItem,
   BusinessLevel,
   BusinessSnapshot,
   LoyaltyCategory,
@@ -588,17 +587,6 @@ export const TRAINING_MODULES: TrainingModule[] = [
   },
 ];
 
-export const BENEFIT_ITEMS: BenefitItem[] = [
-  { id: 'ben-01', category: 'Branding local', name: 'Fachada y letrero luminoso', description: 'Adecuación visual del frente del local con lineamientos oficiales.', minLevel: 'bronce', deliveryEstimate: '25 días hábiles' },
-  { id: 'ben-02', category: 'Branding local', name: 'Señalética de bahía de instalación', description: 'Placas acrílicas informativas para el área técnica y recepción.', minLevel: 'plata', deliveryEstimate: '18 días hábiles' },
-  { id: 'ben-03', category: 'Pauta digital', name: 'Campaña geolocalizada en redes', description: 'Anuncios segmentados en tu ciudad destacando punto de venta autorizado.', minLevel: 'plata', deliveryEstimate: '10 días hábiles' },
-  { id: 'ben-04', category: 'Pauta digital', name: 'Ficha optimizada y piezas mensuales', description: 'Paquete de gráficos editables aprobados para WhatsApp y estados.', minLevel: 'bronce', deliveryEstimate: '7 días hábiles' },
-  { id: 'ben-05', category: 'Material POP', name: 'Exhibidor modular para 6 baterías', description: 'Estructura metálica resistente con cabecera gráfica.', minLevel: 'oro', deliveryEstimate: '20 días hábiles' },
-  { id: 'ben-06', category: 'Material POP', name: 'Kit de mostrador y porta QR', description: 'Habladores, banderolas y soportes para escaneo ágil de garantías.', minLevel: 'bronce', deliveryEstimate: '12 días hábiles' },
-  { id: 'ben-07', category: 'Material POP', name: 'Uniformes técnicos bordados (set x 5)', description: 'Camisetas polo de trabajo con identidad corporativa vigente.', minLevel: 'oro', deliveryEstimate: '18 días hábiles' },
-  { id: 'ben-08', category: 'Branding local', name: 'Renovación integral sala de espera', description: 'Vinilos, mobiliario liviano y pantalla informativa.', minLevel: 'diamante', deliveryEstimate: '35 días hábiles' },
-];
-
 export const TRAVEL_DESTINATIONS: TravelDestination[] = [
   {
     id: 'viaje-galapagos',
@@ -661,18 +649,22 @@ export const INITIAL_BUSINESS: BusinessSnapshot = {
   benefitRequests: [
     {
       id: 'req-01',
-      benefitId: 'ben-06',
-      benefitName: 'Kit de mostrador y porta QR',
+      benefitId: 'franelas',
+      benefitName: 'Franelas',
+      clienteId: 'cli-dist-01',
+      packages: 1,
       category: 'Material POP',
-      date: '2026-11-12',
+      date: '2026-10-12',
       branch: 'Sucursal Norte',
-      notes: 'Renovación de dos mostradores principales.',
+      notes: 'Para el equipo de mostrador.',
       status: 'Entregada',
     },
     {
       id: 'req-02',
-      benefitId: 'ben-03',
-      benefitName: 'Campaña geolocalizada en redes',
+      benefitId: 'pauta-en-redes',
+      benefitName: 'Pauta en redes',
+      clienteId: 'cli-dist-01',
+      packages: 1,
       category: 'Pauta digital',
       date: '2026-12-03',
       branch: 'Todas las sucursales',
