@@ -67,3 +67,7 @@
 - [x] Fase B5 (`v0.8.0`): Contrato de datos, semilla alineada y reglas de cálculo con pruebas.
 - [x] Fase B6 (`v0.9.0`): Pantalla de Beneficios (U1–U7) y conservación de solicitudes.
 - [x] Fase B7 (`v0.10.0`): Recorrido demo, responsive y regresión final.
+
+### Beneficios elegibles
+- [x] Recuperada la lista para elegir y solicitar, integrada con el plan y las metas de la pantalla vigente.
+- [ ] Reemplazar las ilustraciones de `public/assets/beneficios/` por fotos reales cuando el cliente las entregue.
